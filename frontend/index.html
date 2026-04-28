@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SpeakUp - Speaking Practice</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h2>🎤 Speaking Practice</h2>
+
+    <h3 id="theme">Theme</h3>
+    <h2 id="topic">Click spin to get topic</h2>
+
+    <button id="spinBtn">🎡 Spin Topic</button>
+
+    <label>Select Time:</label>
+    <select id="timeSelect">
+        <option value="60">60 sec</option>
+        <option value="90" selected>90 sec</option>
+        <option value="120">120 sec</option>
+    </select>
+
+    <button id="start" type="button">Start Recording</button>
+    <button id="stop" type="button">Stop Recording</button>
+    <button id="reset">Try Again</button>
+
+    <p id="status">Status: Idle</p>
+    <p id="transcript">Transcript will appear here...</p>
+    <p id="analysis"></p>
+
+    <h2>🎯 Interview Mode</h2>
+
+    <p id="question">Click Start Interview</p>
+
+    <button id="startInterview">Start Interview</button>
+    <button id="startAnswer">Start Answer</button>
+    <button id="stopAnswer">Stop Answer</button>
+    <button id="nextQuestion">Next Question</button>
+
+    <p id="statusInterview">Status: Idle</p>
+    <p id="analysisInterview"></p>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
