@@ -1,5 +1,4 @@
 SpeakUp AI is an intelligent communication training platform designed to help users improve their speaking skills and prepare for interviews through real-time analysis and simulation.The system consists of two core components: a speaking practice module that evaluates fluency and communication patterns, and an interview simulation module that presents structured questions and analyzes user responses.
-By combining speech processing and basic NLP techniques, SpeakUp AI provides actionable feedback to help users build confidence, improve clarity, and perform better in real-world interview scenarios.
 
 Key Features:
 🎤 Speaking Practice Module - Analyze speech for fluency, pauses, and overall delivery.
@@ -28,3 +27,32 @@ SpeakUp AI is designed for students and job seekers who want to:
   1. Improve public speaking skills
   2. Practice interview scenarios
   3. Build confidence in communication
+
+Project Structure:
+speakup-ai/
+│
+├── backend/        # Flask backend
+│   ├── app.py
+│   ├── requirements.txt
+│   ├── uploads/
+│
+├── frontend/       # Frontend (if implemented)
+├── README.md
+
+Setup instruction:
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/tanvijunankar/speakUp-ai.git
+   cd speakUp-ai/backend
+
+2. Create a virtual environment:
+python -m venv venv
+
+3. Activate the environment:
+venv\Scripts\activate   # Windows
+
+4 Install dependencies:
+pip install -r requirements.txt
+
+5. Run the backend:
+python app.py
