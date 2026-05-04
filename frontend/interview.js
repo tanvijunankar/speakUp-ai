@@ -6,6 +6,7 @@ const MAX_QUESTIONS = 6;                        //#que limit
 let delayPenalty = 0;
 let warningTimer;
 let penaltyTimer;
+let autoSkipTimer;                             //#Auto skip timer
 let results = [];
 let answered = false;
 let interviewStarted = false;
@@ -60,8 +61,9 @@ function speakQuestion(text) {
     const utterance = new SpeechSynthesisUtterance(text);
 
     utterance.onend = () => {
-        startDelayTracking();
-    };
+    startDelayTracking();
+    startAutoSkip();                       // AUTO SKIP YAHA call karo
+};
 
     speechSynthesis.speak(utterance);
 }
@@ -86,7 +88,34 @@ function clearDelayTracking() {
     clearTimeout(penaltyTimer);
 }
 
+// #AUTO SKIP FUNCTION
+function startAutoSkip() {
+    clearTimeout(autoSkipTimer);
+
+    autoSkipTimer = setTimeout(() => {
+        if (!answered && interviewStarted) {
+
+            alert("No response detected. Moving to next question.");
+
+            results.push({
+                score: 0,
+                feedback: "No response",
+                question: window.currentQuestion
+            });
+
+            currentIndex++;
+
+            if (currentIndex < MAX_QUESTIONS) {
+                showQuestion();
+            } else {
+                showFinalResult();
+            }
+        }
+    }, 15000); // ✅ 15 sec
+}  //
+
 stopAnswerBtn.onclick = () => {
+    clearTimeout(autoSkipTimer);   // #
     if (!mediaRecorder || mediaRecorder.state !== "recording") {
         alert("No active recording");
         return;
@@ -103,6 +132,8 @@ startAnswerBtn.onclick = async () => {
     return;
 }
     clearDelayTracking();
+    clearTimeout(autoSkipTimer);   // #
+
     if (!interviewStarted) {
     alert("Start interview first");
     return;
@@ -167,6 +198,8 @@ startAnswerBtn.onclick = async () => {
 //next question 
 nextBtn.onclick = () => {
 
+    clearTimeout(autoSkipTimer);      //#
+
     if (!answered) {
         alert("Please answer before moving to next question");
         return;
@@ -210,9 +243,11 @@ function showFinalResult() {
     analysisEl.innerText = report;
 }
 
-//START INTERVIEW 
+//START INTERVIEW BUTTON
 
 startInterviewBtn.onclick = () => {
+
+    clearTimeout(autoSkipTimer);           //#
 
     if (mediaRecorder && mediaRecorder.state === "recording") {
     mediaRecorder.stop();
