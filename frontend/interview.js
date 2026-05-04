@@ -1,14 +1,8 @@
 console.log("Interview JS Loaded");
 document.addEventListener("DOMContentLoaded", () => {
-let questions = [
-    "Tell me about yourself",
-    "Why should we hire you?",
-    "What are your strengths?",
-    "Describe a challenge you faced",
-    "Where do you see yourself in 5 years?"
-];
 
 let currentIndex = 0;
+const MAX_QUESTIONS = 6;                        //#que limit
 let delayPenalty = 0;
 let warningTimer;
 let penaltyTimer;
@@ -29,13 +23,35 @@ let mediaRecorder;
 let audioChunks = [];
 let startTime;
 
-//SHOW + SPEAK QUESTIONS 
-function showQuestion() {
+//SHOW + SPEAK QUESTIONS                          # REPLACE SHOW QUE
+async function showQuestion() {                                  
     clearDelayTracking();
-    let q = questions[currentIndex];
-    questionEl.innerText = q;
 
-    speakQuestion(q);
+    const role = document.getElementById("role")?.value || "hr";
+
+    let formData = new FormData();
+    formData.append("role", role);
+
+    try {
+        const res = await fetch("/get-question", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        let q = data.question;
+
+        questionEl.innerText = q;
+
+        // current question save kar rahe hain
+        window.currentQuestion = q;
+
+        speakQuestion(q);
+
+    } catch (err) {
+        console.error("Error fetching question:", err);
+    }
 }
 
 function speakQuestion(text) {
@@ -129,10 +145,11 @@ startAnswerBtn.onclick = async () => {
 
         let finalScore = Math.max((data.score || 0) - delayPenalty, 0);
 
-        results.push({
+        // #CHANGE 
+        results.push({                                      
             score: finalScore,
             feedback: data.feedback,
-            question: questions[currentIndex]
+            question: window.currentQuestion
         });
 
         analysisEl.innerText = "Answer recorded";
@@ -156,11 +173,11 @@ nextBtn.onclick = () => {
     }
 
     answered = false;
-    currentIndex++;
+    currentIndex++;                                //#changed
 
-    if (currentIndex < questions.length) {
+    if (currentIndex < MAX_QUESTIONS) {
         showQuestion();
-        nextBtn.disabled = true; // lock again
+        nextBtn.disabled = true;
     } else {
         showFinalResult();
     }
