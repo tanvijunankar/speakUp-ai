@@ -2,7 +2,7 @@ console.log("Interview JS Loaded");
 document.addEventListener("DOMContentLoaded", () => {
 
 let currentIndex = 0;
-const MAX_QUESTIONS = 6;                        //#que limit
+const MAX_QUESTIONS = 10;                        //#que limit increased to 10 from 6
 let delayPenalty = 0;
 let warningTimer;
 let penaltyTimer;
