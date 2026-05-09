@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>About — SpeakUpAI</title>
+  <meta name="description" content="Our mission is to help anyone speak with confidence." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="nav-wrap">
+    <nav class="nav glass-strong">
+      <a href="index.html" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg></span><span class="text-grad">SpeakUpAI</span></a>
+      <div class="nav-links"><a href="index.html" data-nav>Home</a><a href="features.html" data-nav>Features</a><a
+          href="practice.html" data-nav>Practice</a><a href="interview.html" data-nav>Interview Prep</a><a
+          href="about.html" data-nav>About</a></div>
+      <a href="practice.html" class="btn btn-primary nav-cta">Start Practicing</a>
+      <button class="nav-toggle" data-nav-toggle aria-label="Menu"><span></span></button>
+    </nav>
+    <div class="mobile-menu glass-strong"><a href="index.html">Home</a><a href="features.html">Features</a><a
+        href="practice.html">Practice</a><a href="interview.html">Interview Prep</a><a href="about.html">About</a><a
+        href="practice.html" class="btn btn-primary">Start Practicing</a></div>
+  </div>
+
+  <main>
+    <section class="container page-head">
+      <h1>We're building the world's <span class="text-grad">AI speaking coach</span></h1>
+      <p>SpeakUpAI started with a simple belief: every person deserves a private, patient coach that helps them
+        communicate with clarity and confidence.</p>
+    </section>
+
+    <section class="container">
+      <div class="values-grid">
+        <div class="value glass-strong">
+          <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="6" />
+              <circle cx="12" cy="12" r="2" />
+            </svg></div>
+          <h3>Our mission</h3>
+          <p>Make world-class communication training accessible to everyone, anywhere.</p>
+        </div>
+        <div class="value glass-strong">
+          <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path
+                d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.7 1-1a5.5 5.5 0 0 0 0-7.7z" />
+            </svg></div>
+          <h3>Our values</h3>
+          <p>Honest feedback, real progress, and a deep respect for your time.</p>
+        </div>
+        <div class="value glass-strong">
+          <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+            </svg></div>
+          <h3>Our craft</h3>
+          <p>We obsess over signals — voice, pace, energy — to give you feedback that actually moves the needle.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section">
+      <div class="cta glass-strong">
+        <h2>Ready to find your voice?</h2>
+        <p>Jump into a session — it takes less than a minute.</p>
+        <a href="practice.html" class="btn btn-primary">Start practicing</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg></span><span class="text-grad">SpeakUpAI</span></div>
+        <p>Train your voice, sharpen your communication, and crack interviews with an AI coach.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="practice.html">Practice</a></li>
+          <li><a href="interview.html">Interview Prep</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="mailto:hello@speakupai.com">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">© <span id="yr"></span> SpeakUpAI — Speak with confidence.</div>
+  </footer>
+  <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+  <script src="script.js"></script>
+</body>
+
+</html>

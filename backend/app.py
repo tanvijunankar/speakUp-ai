@@ -169,6 +169,7 @@ def get_question():
     global asked
 
     role = request.form.get("role")
+    is_first = request.form.get("first") == "true"
 
     role_questions = questions.get(role, questions["hr"])
 
@@ -179,15 +180,15 @@ def get_question():
     if role not in asked:
         asked[role] = []
 
+    # Reset for a fresh session
+    if is_first:
+        asked[role] = []
+
     # FIRST QUESTION ALWAYS
     if len(asked[role]) == 0:
         first_question = role_questions[0]
-
         asked[role].append(first_question)
-
-        return jsonify({
-            "question": first_question
-        })
+        return jsonify({"question": first_question})
 
     # remaining questions except first one
     remaining = [

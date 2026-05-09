@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interview Prep — SpeakUpAI</title>
+  <meta name="description" content="Realistic AI mock interviews with timers and a final report." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="nav-wrap">
+    <nav class="nav glass-strong">
+      <a href="index.html" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg></span><span class="text-grad">SpeakUpAI</span></a>
+      <div class="nav-links"><a href="index.html" data-nav>Home</a><a href="features.html" data-nav>Features</a><a
+          href="practice.html" data-nav>Practice</a><a href="interview.html" data-nav>Interview Prep</a><a
+          href="about.html" data-nav>About</a></div>
+      <a href="practice.html" class="btn btn-primary nav-cta">Start Practicing</a>
+      <button class="nav-toggle" data-nav-toggle aria-label="Menu"><span></span></button>
+    </nav>
+    <div class="mobile-menu glass-strong"><a href="index.html">Home</a><a href="features.html">Features</a><a
+        href="practice.html">Practice</a><a href="interview.html">Interview Prep</a><a href="about.html">About</a><a
+        href="practice.html" class="btn btn-primary">Start Practicing</a></div>
+  </div>
+
+  <main id="interview-root">
+    <section class="container page-head">
+      <h1>AI Mock <span class="text-grad">Interview</span></h1>
+      <p>Pick a field, answer in 10 seconds, get a full report.</p>
+    </section>
+
+    <section class="container">
+      <div id="fields-grid" class="fields-grid"></div>
+
+      <div id="session" class="session" style="display:none">
+        <div class="session-meta">
+          <div id="q-meta">—</div>
+          <button id="exit-session">Exit</button>
+        </div>
+        <div id="q-prog" class="session-prog">
+          <div style="width:0%"></div>
+        </div>
+        <div class="q-card glass-strong">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2"
+            style="margin:0 auto">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+          </svg>
+          <p id="q-text" class="q">—</p>
+          <div class="big-timer">
+            <svg viewBox="0 0 128 128">
+              <circle cx="64" cy="64" r="56" stroke="rgba(255,255,255,.08)" stroke-width="6" fill="none" />
+              <circle id="big-ring" cx="64" cy="64" r="56" stroke="#06B6D4" stroke-width="6" fill="none"
+                stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="0"
+                style="filter:drop-shadow(0 0 10px #06B6D4);transition:stroke-dashoffset 1s linear" />
+            </svg>
+            <div style="text-align:center">
+              <div id="big-num" class="num">15</div>
+              <div class="lbl">seconds</div>
+            </div>
+          </div>
+          <!-- Answer recording controls (required by script.js interview logic) -->
+          <div class="ans-actions" style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+            <button id="start-answer" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+              </svg>
+              Start Answer
+            </button>
+            <button id="stop-answer" class="btn rec-stop" style="display:none">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="5" y="5" width="14" height="14" rx="2" />
+              </svg>
+              Stop
+            </button>
+          </div>
+          <p id="answer-status"
+            style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px;min-height:20px"></p>
+          <button id="next-q" class="btn btn-primary" style="margin-top:16px" disabled>Next question
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="report" class="report-grid" style="display:none">
+        <div class="panel glass-strong">
+          <h2 id="report-title" style="font-size:24px;font-weight:700">Final Report</h2>
+          <p id="report-sub" class="muted" style="font-size:13px">—</p>
+          <div class="scores" style="margin-top:24px">
+            <div data-score data-value="82" data-label="Overall" data-color="purple" data-size="100"></div>
+            <div data-score data-value="88" data-label="Confidence" data-color="cyan" data-size="100"></div>
+            <div data-score data-value="76" data-label="Clarity" data-color="blue" data-size="100"></div>
+          </div>
+          <div style="margin-top:24px">
+            <div class="bar">
+              <div class="bar-label"><span class="l">Communication</span><span>84%</span></div>
+              <div class="bar-track">
+                <div class="bar-fill p" style="width:84%"></div>
+              </div>
+            </div>
+            <div class="bar">
+              <div class="bar-label"><span class="l">Structure</span><span>71%</span></div>
+              <div class="bar-track">
+                <div class="bar-fill c" style="width:71%"></div>
+              </div>
+            </div>
+            <div class="bar">
+              <div class="bar-label"><span class="l">Technical depth</span><span>79%</span></div>
+              <div class="bar-track">
+                <div class="bar-fill b" style="width:79%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="report-side">
+          <div class="side-card glass-strong s">
+            <div class="head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
+                <path d="M22 4 12 14.01l-3-3" />
+              </svg> Strengths</div>
+            <ul>
+              <li>• Confident tone throughout</li>
+              <li>• Clear, structured opening</li>
+              <li>• Good use of examples</li>
+            </ul>
+          </div>
+          <div class="side-card glass-strong w">
+            <div class="head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 8v4M12 16h.01" />
+              </svg> Improve</div>
+            <ul>
+              <li>• Slow down on technical terms</li>
+              <li>• Reduce filler words ("like", "um")</li>
+              <li>• Land each answer with a clear conclusion</li>
+            </ul>
+          </div>
+          <button id="run-again" class="btn btn-primary" style="justify-content:center">Run another mock</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg></span><span class="text-grad">SpeakUpAI</span></div>
+        <p>Train your voice, sharpen your communication, and crack interviews with an AI coach.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="practice.html">Practice</a></li>
+          <li><a href="interview.html">Interview Prep</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="mailto:hello@speakupai.com">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">© <span id="yr"></span> SpeakUpAI — Speak with confidence.</div>
+  </footer>
+  <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+  <script src="script.js"></script>
+</body>
+
+</html>
