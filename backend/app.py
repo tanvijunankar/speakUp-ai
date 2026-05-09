@@ -34,7 +34,7 @@ questions = {
     ],
 
     "aiml": [
-        "Tell me about your interest in Artificial Intelligence and Machine Learning.",
+        "Tell me about yourself and your interest in Artificial Intelligence and Machine Learning.",
         "What is machine learning and where is it used in real life?",
         "Explain supervised and unsupervised learning with examples.",
         "What is overfitting and how can it be prevented?",
@@ -52,7 +52,7 @@ questions = {
     ],
 
     "data": [
-        "Tell me about your interest in data analysis or data science.",
+        "Introduce yourself.",
         "What is data cleaning and why is it important?",
         "Explain mean, median, and mode with examples.",
         "What is SQL and where is it commonly used?",
@@ -88,7 +88,7 @@ questions = {
     ],
 
     "marketing": [
-        "Tell me about your interest in marketing.",
+        "Introduce yourself and tell me about your interest in marketing.",
         "What is digital marketing and why is it important today?",
         "Can you explain the concept of SEO in simple words?",
         "What is social media marketing and how does it help brands?",
@@ -106,7 +106,7 @@ questions = {
     ],
 
     "finance": [
-        "Tell me about your interest in finance.",
+        "Tell me about yourself and your interest in finance.",
         "What is budgeting and why is it important?",
         "Can you explain profit and loss in simple words?",
         "What is the difference between saving and investing?",
@@ -123,7 +123,6 @@ questions = {
         "Describe a real-world financial problem and how it can be solved."
     ]
 }
-
 
 # ---------- ROUTES ----------
 
@@ -163,7 +162,7 @@ def upload_audio():
         **analysis
     })
 
-@app.route("/get-question", methods=["POST"])          #ROUTE FOR ROLE BASED QUE WITHOUT REPEATING
+@app.route("/get-question", methods=["POST"])   #after first question randomize questions 
 def get_question():
     import random
 
@@ -180,13 +179,26 @@ def get_question():
     if role not in asked:
         asked[role] = []
 
-    # filter remaining questions
-    remaining = [q for q in role_questions if q not in asked[role]]
+    # FIRST QUESTION ALWAYS
+    if len(asked[role]) == 0:
+        first_question = role_questions[0]
 
-    # if all used → reset
+        asked[role].append(first_question)
+
+        return jsonify({
+            "question": first_question
+        })
+
+    # remaining questions except first one
+    remaining = [
+        q for q in role_questions[1:]
+        if q not in asked[role]
+    ]
+
+    # reset when all used
     if not remaining:
-        asked[role] = []
-        remaining = role_questions
+        asked[role] = [role_questions[0]]
+        remaining = role_questions[1:]
 
     question = random.choice(remaining)
 

@@ -73,10 +73,6 @@ function startDelayTracking() {
     clearDelayTracking();
     delayPenalty = 0;
 
-    warningTimer = setTimeout(() => {
-        alert("Try to respond faster");
-    }, 5000);
-
     penaltyTimer = setTimeout(() => {
         alert("Late response. Score will be affected.");
         delayPenalty = 2;
