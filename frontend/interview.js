@@ -1,17 +1,12 @@
 console.log("Interview JS Loaded");
 document.addEventListener("DOMContentLoaded", () => {
-let questions = [
-    "Tell me about yourself",
-    "Why should we hire you?",
-    "What are your strengths?",
-    "Describe a challenge you faced",
-    "Where do you see yourself in 5 years?"
-];
 
 let currentIndex = 0;
+const MAX_QUESTIONS = 10;                        //#que limit increased to 10 from 6
 let delayPenalty = 0;
 let warningTimer;
 let penaltyTimer;
+let autoSkipTimer;                             //#Auto skip timer
 let results = [];
 let answered = false;
 let interviewStarted = false;
@@ -29,13 +24,35 @@ let mediaRecorder;
 let audioChunks = [];
 let startTime;
 
-//SHOW + SPEAK QUESTIONS 
-function showQuestion() {
+//SHOW + SPEAK QUESTIONS                          # REPLACE SHOW QUE
+async function showQuestion() {                                  
     clearDelayTracking();
-    let q = questions[currentIndex];
-    questionEl.innerText = q;
 
-    speakQuestion(q);
+    const role = document.getElementById("role")?.value || "hr";
+
+    let formData = new FormData();
+    formData.append("role", role);
+
+    try {
+        const res = await fetch("/get-question", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        let q = data.question;
+
+        questionEl.innerText = q;
+
+        // current question save kar rahe hain
+        window.currentQuestion = q;
+
+        speakQuestion(q);
+
+    } catch (err) {
+        console.error("Error fetching question:", err);
+    }
 }
 
 function speakQuestion(text) {
@@ -44,8 +61,9 @@ function speakQuestion(text) {
     const utterance = new SpeechSynthesisUtterance(text);
 
     utterance.onend = () => {
-        startDelayTracking();
-    };
+    startDelayTracking();
+    startAutoSkip();                       // AUTO SKIP YAHA call karo
+};
 
     speechSynthesis.speak(utterance);
 }
@@ -54,10 +72,6 @@ function speakQuestion(text) {
 function startDelayTracking() {
     clearDelayTracking();
     delayPenalty = 0;
-
-    warningTimer = setTimeout(() => {
-        alert("Try to respond faster");
-    }, 5000);
 
     penaltyTimer = setTimeout(() => {
         alert("Late response. Score will be affected.");
@@ -70,7 +84,34 @@ function clearDelayTracking() {
     clearTimeout(penaltyTimer);
 }
 
+// #AUTO SKIP FUNCTION
+function startAutoSkip() {
+    clearTimeout(autoSkipTimer);
+
+    autoSkipTimer = setTimeout(() => {
+        if (!answered && interviewStarted) {
+
+            alert("No response detected. Moving to next question.");
+
+            results.push({
+                score: 0,
+                feedback: "No response",
+                question: window.currentQuestion
+            });
+
+            currentIndex++;
+
+            if (currentIndex < MAX_QUESTIONS) {
+                showQuestion();
+            } else {
+                showFinalResult();
+            }
+        }
+    }, 15000); // ✅ 15 sec
+}  //
+
 stopAnswerBtn.onclick = () => {
+    clearTimeout(autoSkipTimer);   // #
     if (!mediaRecorder || mediaRecorder.state !== "recording") {
         alert("No active recording");
         return;
@@ -87,6 +128,8 @@ startAnswerBtn.onclick = async () => {
     return;
 }
     clearDelayTracking();
+    clearTimeout(autoSkipTimer);   // #
+
     if (!interviewStarted) {
     alert("Start interview first");
     return;
@@ -129,10 +172,11 @@ startAnswerBtn.onclick = async () => {
 
         let finalScore = Math.max((data.score || 0) - delayPenalty, 0);
 
-        results.push({
+        // #CHANGE 
+        results.push({                                      
             score: finalScore,
             feedback: data.feedback,
-            question: questions[currentIndex]
+            question: window.currentQuestion
         });
 
         analysisEl.innerText = "Answer recorded";
@@ -150,17 +194,19 @@ startAnswerBtn.onclick = async () => {
 //next question 
 nextBtn.onclick = () => {
 
+    clearTimeout(autoSkipTimer);      //#
+
     if (!answered) {
         alert("Please answer before moving to next question");
         return;
     }
 
     answered = false;
-    currentIndex++;
+    currentIndex++;                                //#changed
 
-    if (currentIndex < questions.length) {
+    if (currentIndex < MAX_QUESTIONS) {
         showQuestion();
-        nextBtn.disabled = true; // lock again
+        nextBtn.disabled = true;
     } else {
         showFinalResult();
     }
@@ -193,9 +239,11 @@ function showFinalResult() {
     analysisEl.innerText = report;
 }
 
-//START INTERVIEW 
+//START INTERVIEW BUTTON
 
 startInterviewBtn.onclick = () => {
+
+    clearTimeout(autoSkipTimer);           //#
 
     if (mediaRecorder && mediaRecorder.state === "recording") {
     mediaRecorder.stop();
