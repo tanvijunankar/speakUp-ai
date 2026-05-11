@@ -161,17 +161,46 @@ document.addEventListener('click', function (e) {
 })();
 
 // ================================================================
-// SHARED — Wheel labels (home page demo wheel)
+// SHARED — Wheel labels (home page demo wheel)  #changed
 // ================================================================
 (function () {
-    var SLICES = ['Travel', 'AI', 'Goals', 'Hobby', 'Future', 'Books', 'Tech', 'Self'];
+
+    var SLICES = [
+        'Technology','Education','Career','Personal','Social','Fun'
+    ];
+
     document.querySelectorAll('[data-wheel-labels]').forEach(function (disc) {
+
+        var sliceDeg = 360 / SLICES.length;
+
         SLICES.forEach(function (s, i) {
             var el = document.createElement('span');
+            var midAngle =
+                i * sliceDeg + sliceDeg / 2;
+
             el.className = 'label';
             el.textContent = s;
-            el.style.transform = 'rotate(' + (i * 45 + 22.5) + 'deg) translateX(28px)';
+            el.style.position = 'absolute';
+            el.style.top = '50%';
+            el.style.left = '50%';
+            el.style.width = '70px';
+            el.style.marginLeft = '-35px';
+            el.style.marginTop = '-8px';
+            el.style.textAlign = 'center';
+            el.style.fontSize = '11px';
+            el.style.fontWeight = '700';
+            el.style.color = '#fff';
+            el.style.textShadow =
+                '0 1px 4px rgba(0,0,0,.7)';
+            el.style.transformOrigin = '50% 50%';
+
+            el.style.transform =
+                'rotate(' + midAngle + 'deg) ' +
+                'translateY(-58px) ' +
+                'rotate(-' + midAngle + 'deg)';
+
             disc.appendChild(el);
+
         });
     });
 })();
@@ -325,7 +354,7 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                 'margin-top:-8px',
                 'margin-left:-35px',
                 'transform-origin:50% 50%',
-                'transform:rotate(' + midAngle + 'deg) translateY(-62px) rotate(-' + midAngle + 'deg)'
+                'transform:rotate(' + midAngle + 'deg) translateY(-92px) rotate(-' + midAngle + 'deg)'  /*changed*/
             ].join(';');
             disc.appendChild(el);
         });
@@ -341,21 +370,59 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         });
     }
 
-    // ---- Spin button ----
-    if (spinBtn) {
-        spinBtn.addEventListener('click', function () {
-            var idx = Math.floor(Math.random() * allTopics.length);
-            angle += 360 * (5 + Math.random() * 3) + idx * (360 / allTopics.length);
-            if (disc) disc.style.transform = 'rotate(' + angle + 'deg)';
-            if (topicBox) topicBox.innerHTML = '<div class="lbl">Spinning…</div>';
-            setTimeout(function () {
-                currentTopic = allTopics[idx];
-                if (topicBox) topicBox.innerHTML = '<div class="lbl">Your topic</div><div class="topic">' + currentTopic + '</div>';
-                if (startBtn) { startBtn.disabled = false; startBtn.style.opacity = '1'; }
-            }, 2400);
-        });
-    }
+    // ---- Spin button #changed----
+   if (spinBtn) {
 
+    spinBtn.addEventListener('click', function () {
+
+        var totalThemes = themeNames.length;
+        var sliceAngle = 360 / totalThemes;
+        // random theme
+        var selectedThemeIndex =
+            Math.floor(Math.random() * totalThemes);
+        // smooth spin
+        angle += 360 * 6 +
+            (360 - selectedThemeIndex * sliceAngle);
+
+        if (disc) {
+            disc.style.transform =
+                'rotate(' + angle + 'deg)';
+        }
+        // loading text
+        if (topicBox) {
+            topicBox.innerHTML =
+                '<div class="lbl">Spinning...</div>';
+        }
+        // choose topic from selected theme
+        var selectedTheme =
+            themeNames[selectedThemeIndex];
+
+        var topicArr =
+            TOPICS[selectedTheme];
+
+        var topicIndex =
+            Math.floor(Math.random() * topicArr.length);
+
+        currentTopic =
+            topicArr[topicIndex];
+        // show final topic
+        setTimeout(function () {
+
+            if (topicBox) {
+
+                topicBox.innerHTML =
+                    '<div class="lbl">Your Topic</div>' +
+                    '<div class="topic">' +
+                    currentTopic +
+                    '</div>';
+            }
+            if (startBtn) {
+                startBtn.disabled = false;
+                startBtn.style.opacity = '1';
+            }
+        }, 4000);
+    });
+}
     // ---- Start recording ----
     if (startBtn) {
         startBtn.addEventListener('click', function () {
