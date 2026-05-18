@@ -32,6 +32,10 @@ async function showQuestion() {
 
     let formData = new FormData();
     formData.append("role", role);
+    formData.append(
+    "first",
+    currentIndex === 0
+    );
 
     try {
         const res = await fetch("/get-question", {
@@ -163,6 +167,11 @@ startAnswerBtn.onclick = async () => {
         formData.append("audio", blob, "recording.wav");
         formData.append("duration", duration);
 
+        formData.append(
+            "question",
+            currentQuestion
+            );
+
         const res = await fetch("/upload", {
             method: "POST",
             body: formData
@@ -171,6 +180,7 @@ startAnswerBtn.onclick = async () => {
         const data = await res.json();
 
         let finalScore = Math.max((data.score || 0) - delayPenalty, 0);
+
 
         // #CHANGE 
         results.push({                                      

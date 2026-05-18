@@ -166,7 +166,7 @@ document.addEventListener('click', function (e) {
 (function () {
 
     var SLICES = [
-        'Technology','Education','Career','Personal','Social','Fun'
+        'Technology', 'Education', 'Career', 'Personal', 'Social', 'Fun'
     ];
 
     document.querySelectorAll('[data-wheel-labels]').forEach(function (disc) {
@@ -371,58 +371,58 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     }
 
     // ---- Spin button #changed----
-   if (spinBtn) {
+    if (spinBtn) {
 
-    spinBtn.addEventListener('click', function () {
+        spinBtn.addEventListener('click', function () {
 
-        var totalThemes = themeNames.length;
-        var sliceAngle = 360 / totalThemes;
-        // random theme
-        var selectedThemeIndex =
-            Math.floor(Math.random() * totalThemes);
-        // smooth spin
-        angle += 360 * 6 +
-            (360 - selectedThemeIndex * sliceAngle);
+            var totalThemes = themeNames.length;
+            var sliceAngle = 360 / totalThemes;
+            // random theme
+            var selectedThemeIndex =
+                Math.floor(Math.random() * totalThemes);
+            // smooth spin
+            angle += 360 * 6 +
+                (360 - selectedThemeIndex * sliceAngle);
 
-        if (disc) {
-            disc.style.transform =
-                'rotate(' + angle + 'deg)';
-        }
-        // loading text
-        if (topicBox) {
-            topicBox.innerHTML =
-                '<div class="lbl">Spinning...</div>';
-        }
-        // choose topic from selected theme
-        var selectedTheme =
-            themeNames[selectedThemeIndex];
-
-        var topicArr =
-            TOPICS[selectedTheme];
-
-        var topicIndex =
-            Math.floor(Math.random() * topicArr.length);
-
-        currentTopic =
-            topicArr[topicIndex];
-        // show final topic
-        setTimeout(function () {
-
+            if (disc) {
+                disc.style.transform =
+                    'rotate(' + angle + 'deg)';
+            }
+            // loading text
             if (topicBox) {
-
                 topicBox.innerHTML =
-                    '<div class="lbl">Your Topic</div>' +
-                    '<div class="topic">' +
-                    currentTopic +
-                    '</div>';
+                    '<div class="lbl">Spinning...</div>';
             }
-            if (startBtn) {
-                startBtn.disabled = false;
-                startBtn.style.opacity = '1';
-            }
-        }, 4000);
-    });
-}
+            // choose topic from selected theme
+            var selectedTheme =
+                themeNames[selectedThemeIndex];
+
+            var topicArr =
+                TOPICS[selectedTheme];
+
+            var topicIndex =
+                Math.floor(Math.random() * topicArr.length);
+
+            currentTopic =
+                topicArr[topicIndex];
+            // show final topic
+            setTimeout(function () {
+
+                if (topicBox) {
+
+                    topicBox.innerHTML =
+                        '<div class="lbl">Your Topic</div>' +
+                        '<div class="topic">' +
+                        currentTopic +
+                        '</div>';
+                }
+                if (startBtn) {
+                    startBtn.disabled = false;
+                    startBtn.style.opacity = '1';
+                }
+            }, 4000);
+        });
+    }
     // ---- Start recording ----
     if (startBtn) {
         startBtn.addEventListener('click', function () {
@@ -558,9 +558,10 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
 // IDs in interview.html: interview-root, fields-grid, session, report,
 //   q-text, q-meta, q-prog (>div), big-num, big-ring, next-q,
 //   exit-session, report-title, report-sub, run-again,
-//   start-answer, stop-answer, answer-status (added to interview.html)
-// Backend: POST /get-question?role=…  →  {question}
-//          POST /upload               →  {transcript, score, feedback, …}
+//   start-answer, stop-answer, answer-status
+// Backend: POST /start-session        →  {questions: [str, ...]}
+//          POST /upload (mode=interview) → {transcript, word_count, ...}
+//          POST /final-analysis       →  full report JSON
 // ================================================================
 (function () {
     var root = document.getElementById('interview-root');
@@ -605,6 +606,7 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var audioChunks = [];
     var recStartTime = null;
     var currentQuestion = '';
+    var sessionQuestions = [];  // all 10 questions fetched at session start
 
     // ---- Populate field cards ----
     if (fieldsList) {
@@ -626,8 +628,9 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             currentRole = btn.dataset.field;
             currentIndex = 0;
             results = [];
+            sessionQuestions = [];
             answered = false;
-            interviewStarted = true;
+            interviewStarted = false; // will set true after questions load
 
             fieldsList.style.display = 'none';
             if (reportView) reportView.style.display = 'none';
@@ -635,11 +638,29 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
 
             var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
             var label = fieldInfo ? fieldInfo.label : currentRole;
-            if (qMetaEl) qMetaEl.textContent = label + ' — Starting…';
+            if (qMetaEl) qMetaEl.textContent = label + ' — Loading questions…';
+            if (qEl) qEl.textContent = '⏳ Generating questions…';
+            if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
 
-            resetAnswerUI();
-            fetchAndShowQuestion();
-            // ring + auto-skip start in speakQuestion's utt.onend, after TTS finishes
+            // Fetch ALL 10 questions in one API call
+            var fd = new FormData();
+            fd.append('role', currentRole);
+            fetch('/start-session', { method: 'POST', body: fd })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    sessionQuestions = data.questions || [];
+                    if (sessionQuestions.length === 0) {
+                        if (qEl) qEl.textContent = 'Error: no questions generated';
+                        return;
+                    }
+                    interviewStarted = true;
+                    resetAnswerUI();
+                    showCurrentQuestion();
+                })
+                .catch(function (err) {
+                    console.error('start-session error:', err);
+                    if (qEl) qEl.textContent = 'Failed to load questions. Please try again.';
+                });
         });
     }
 
@@ -647,6 +668,10 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     if (exitBtn) {
         exitBtn.addEventListener('click', function () {
             stopAll();
+            resetAnswerUI();
+            currentIndex = 0;
+            results = [];
+            sessionQuestions = [];
             if (sessionView) sessionView.style.display = 'none';
             if (reportView) reportView.style.display = 'none';
             if (fieldsList) fieldsList.style.display = 'grid';
@@ -665,7 +690,7 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             currentIndex++;
             if (currentIndex < MAX_QUESTIONS) {
                 resetAnswerUI();
-                fetchAndShowQuestion();
+                showCurrentQuestion();
             } else {
                 showFinalReport();
             }
@@ -700,27 +725,45 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                 mediaRecorder.ondataavailable = function (e) { audioChunks.push(e.data); };
 
                 mediaRecorder.onstop = function () {
+                    // Guard: ignore if session was exited/stopped
+                    if (!interviewStarted) {
+                        stream.getTracks().forEach(function (t) { t.stop(); });
+                        return;
+                    }
                     var duration = (Date.now() - recStartTime) / 1000;
                     var blob = new Blob(audioChunks, { type: 'audio/wav' });
                     var fd = new FormData();
                     fd.append('audio', blob, 'recording.wav');
                     fd.append('duration', duration);
+                    fd.append('mode', 'interview'); // fast path — Whisper only
 
-                    if (ansStatusEl) ansStatusEl.textContent = '⏳ Processing…';
+                    if (ansStatusEl) ansStatusEl.textContent = '⏳ Transcribing…';
 
                     fetch('/upload', { method: 'POST', body: fd })
                         .then(function (res) { return res.json(); })
                         .then(function (data) {
-                            var finalScore = Math.max((data.score || 0) - delayPenalty, 0);
-                            results.push({ score: finalScore, feedback: data.feedback || '', question: currentQuestion });
+                            if (!interviewStarted) return; // session ended while uploading
+                            // Store transcript for batch analysis later
+                            results.push({
+                                question: currentQuestion,
+                                transcript: data.transcript || '',
+                                duration: duration,
+                                word_count: data.word_count || 0
+                            });
                             answered = true;
                             delayPenalty = 0;
                             if (nextBtn) nextBtn.disabled = false;
-                            if (ansStatusEl) ansStatusEl.textContent = '✅ Answer recorded (score: ' + finalScore + '/10)';
+                            if (ansStatusEl) ansStatusEl.textContent = '✅ Answer recorded (' + (data.word_count || 0) + ' words)';
                             if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
                         })
                         .catch(function (err) {
-                            if (ansStatusEl) ansStatusEl.textContent = '❌ Upload failed: ' + err.message;
+                            if (!interviewStarted) return;
+                            // Still store the attempt so interview can proceed
+                            results.push({ question: currentQuestion, transcript: '', duration: duration, word_count: 0 });
+                            answered = true;
+                            if (nextBtn) nextBtn.disabled = false;
+                            if (ansStatusEl) ansStatusEl.textContent = '⚠️ Transcription failed, answer saved';
+                            if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
                         });
 
                     stream.getTracks().forEach(function (t) { t.stop(); });
@@ -749,34 +792,23 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
 
     // ---- Helpers ----
 
-    function fetchAndShowQuestion() {
-        var fd = new FormData();
-        fd.append('role', currentRole);
-        // Signal backend to reset asked list and return fixed first question
-        if (currentIndex === 0) fd.append('first', 'true');
-        fetch('/get-question', { method: 'POST', body: fd })
-            .then(function (res) { return res.json(); })
-            .then(function (data) {
-                currentQuestion = data.question || '—';
-                if (qEl) qEl.textContent = currentQuestion;
+    function showCurrentQuestion() {
+        // Read from pre-fetched question list — NO API call
+        currentQuestion = sessionQuestions[currentIndex] || '—';
+        if (qEl) qEl.textContent = currentQuestion;
 
-                var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
-                var label = fieldInfo ? fieldInfo.label : currentRole;
-                if (qMetaEl) qMetaEl.textContent = label + ' · Question ' + (currentIndex + 1) + ' / ' + MAX_QUESTIONS;
-                if (qProgBar) qProgBar.style.width = (currentIndex / MAX_QUESTIONS * 100) + '%';
+        var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
+        var label = fieldInfo ? fieldInfo.label : currentRole;
+        if (qMetaEl) qMetaEl.textContent = label + ' · Question ' + (currentIndex + 1) + ' / ' + MAX_QUESTIONS;
+        if (qProgBar) qProgBar.style.width = (currentIndex / MAX_QUESTIONS * 100) + '%';
 
-                // TTS fires concurrently (fire-and-forget)
-                speakQuestion(currentQuestion);
+        // TTS fires concurrently (fire-and-forget)
+        speakQuestion(currentQuestion);
 
-                // Start countdown + auto-skip IMMEDIATELY — not dependent on TTS onend
-                if (ansStatusEl) ansStatusEl.textContent = '🔊 Listening… press Start Answer within 15s';
-                startTick();
-                startAutoSkip();
-            })
-            .catch(function (err) {
-                if (qEl) qEl.textContent = 'Error loading question';
-                console.error('get-question error:', err);
-            });
+        // Start countdown + auto-skip IMMEDIATELY
+        if (ansStatusEl) ansStatusEl.textContent = '🔊 Listening… press Start Answer within 15s';
+        startTick();
+        startAutoSkip();
     }
 
     function speakQuestion(text) {
@@ -824,12 +856,12 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                 (!mediaRecorder || mediaRecorder.state !== 'recording')) {
                 // Show non-intrusive message instead of alert
                 if (ansStatusEl) ansStatusEl.textContent = '⏭ No answer detected — moving to next question…';
-                results.push({ score: 0, feedback: 'No response', question: currentQuestion });
+                results.push({ question: currentQuestion, transcript: '', duration: 0, word_count: 0 });
                 setTimeout(function () {
                     currentIndex++;
                     if (currentIndex < MAX_QUESTIONS) {
                         resetAnswerUI();
-                        fetchAndShowQuestion();
+                        showCurrentQuestion();
                     } else {
                         showFinalReport();
                     }
@@ -851,8 +883,14 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         clearTimeout(autoSkipTimer);
         clearDelayTracking();
         if (window.speechSynthesis) speechSynthesis.cancel();
-        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+        }
+        mediaRecorder = null; // prevent stale onstop from firing into new session
         interviewStarted = false;
+        // Reset timer display
+        timeLeft = QT;
+        updateRing();
     }
 
     function showFinalReport() {
@@ -860,23 +898,75 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         if (sessionView) sessionView.style.display = 'none';
         if (reportView) reportView.style.display = 'grid';
 
-        var total = 0;
-        results.forEach(function (r) { total += r.score; });
-        var avg = results.length ? total / results.length : 0;
-
-        // Real scores from backend (scale 0-10 → 0-100)
-        var overall = Math.round(avg * 10);
-        var conf = Math.min(100, overall + Math.floor(Math.random() * 10) - 5);
-        var clarity = Math.min(100, overall + Math.floor(Math.random() * 10) - 5);
-        conf = Math.max(0, conf);
-        clarity = Math.max(0, clarity);
-
         var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
         var label = fieldInfo ? fieldInfo.label : currentRole;
-        if (reportTitle) reportTitle.textContent = 'Final Report — ' + label;
-        if (reportSub) reportSub.textContent = 'Across ' + results.length + ' question' + (results.length !== 1 ? 's' : '');
+        if (reportTitle) reportTitle.textContent = '⏳ Generating AI Report…';
+        if (reportSub) reportSub.textContent = 'Analysing ' + results.length + ' answers for ' + label + '…';
 
-        // Update score circles in report
+        // Show loading placeholders in score circles
+        var scoreEls = reportView ? reportView.querySelectorAll('[data-score]') : [];
+        scoreEls.forEach(function (el) {
+            el.innerHTML = makeScoreCircle(0, el.dataset.label, 'purple', +el.dataset.size || 100);
+        });
+
+        // Reset bars to 0% while loading
+        var bars = reportView ? reportView.querySelectorAll('.bar') : [];
+        bars.forEach(function (bar) {
+            var fill = bar.querySelector('.bar-fill');
+            var span = bar.querySelector('.bar-label span:last-child');
+            if (fill) fill.style.width = '0%';
+            if (span) span.textContent = '0%';
+        });
+
+        // Clear strengths/weaknesses cards while loading
+        var strengthsCard = reportView ? reportView.querySelector('.side-card.s ul') : null;
+        if (strengthsCard) strengthsCard.innerHTML = '<li style="opacity:0.5">Analysing…</li>';
+        var weakCard = reportView ? reportView.querySelector('.side-card.w ul') : null;
+        if (weakCard) weakCard.innerHTML = '<li style="opacity:0.5">Analysing…</li>';
+
+        // Build payload for batch analysis
+        var payload = {
+            role: currentRole,
+            answers: results.map(function (r) {
+                return {
+                    question: r.question || '',
+                    transcript: r.transcript || '',
+                    duration: r.duration || 0
+                };
+            })
+        };
+
+        // ONE Gemini call for the entire interview
+        fetch('/final-analysis', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(function (res) { return res.json(); })
+            .then(function (data) { renderReport(data, label); })
+            .catch(function (err) {
+                console.error('final-analysis error:', err);
+                // Render fallback report
+                renderReport({
+                    overall_score: 50, confidence: 50, fluency: 50,
+                    pace: 50, communication: 50, structure: 50, technical_depth: 50,
+                    strengths: ['Completed the interview', 'Attempted all questions', 'Showed up and tried'],
+                    weaknesses: ['Report generation failed', 'Try again for detailed feedback', 'Keep practicing'],
+                    suggestions: ['Practice aloud regularly', 'Use the STAR method', 'Record and review answers'],
+                    summary: 'Could not generate AI report. Please try again.'
+                }, label);
+            });
+    }
+
+    function renderReport(data, label) {
+        if (reportTitle) reportTitle.textContent = 'Final Report — ' + label;
+        if (reportSub) reportSub.textContent = 'Across ' + results.length + ' question' + (results.length !== 1 ? 's' : '') + (data.summary ? ' · ' + data.summary : '');
+
+        var overall = data.overall_score || 0;
+        var conf = data.confidence || 0;
+        var clarity = data.fluency || 0;
+
+        // Update score circles
         var scoreEls = reportView ? reportView.querySelectorAll('[data-score]') : [];
         var vals = [overall, conf, clarity];
         var colors = ['purple', 'cyan', 'blue'];
@@ -886,10 +976,10 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
 
         // Update bar values (Communication, Structure, Technical depth)
         var barVals = [
-            Math.min(100, Math.round(avg * 10 + 4)),
-            Math.min(100, Math.round(avg * 10 - 2)),
-            Math.min(100, Math.round(avg * 10 + 1))
-        ].map(function (v) { return Math.max(0, v); });
+            Math.max(0, Math.min(100, data.communication != null ? data.communication : 50)),
+            Math.max(0, Math.min(100, data.structure != null ? data.structure : 50)),
+            Math.max(0, Math.min(100, data.technical_depth != null ? data.technical_depth : 50))
+        ];
 
         var bars = reportView ? reportView.querySelectorAll('.bar') : [];
         bars.forEach(function (bar, i) {
@@ -898,6 +988,22 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             if (fill && barVals[i] !== undefined) fill.style.width = barVals[i] + '%';
             if (span && barVals[i] !== undefined) span.textContent = barVals[i] + '%';
         });
+
+        // Update Strengths side card
+        var strengthsCard = reportView ? reportView.querySelector('.side-card.s ul') : null;
+        if (strengthsCard && data.strengths && data.strengths.length) {
+            strengthsCard.innerHTML = data.strengths.map(function (s) {
+                return '<li>• ' + s + '</li>';
+            }).join('');
+        }
+
+        // Update Weaknesses / Improve side card
+        var weakCard = reportView ? reportView.querySelector('.side-card.w ul') : null;
+        if (weakCard && data.weaknesses && data.weaknesses.length) {
+            weakCard.innerHTML = data.weaknesses.map(function (w) {
+                return '<li>• ' + w + '</li>';
+            }).join('');
+        }
     }
 
 })(); // end interview page
