@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interview Prep — SpeakUpAI</title>
+  <meta name="description" content="Realistic AI mock interviews with timers and a final report." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="nav-wrap">
+    <nav class="nav glass-strong">
+      <a href="index.html" class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+          </svg></span><span class="text-grad">SpeakUpAI</span></a>
+      <div class="nav-links"><a href="index.html" data-nav>Home</a><a href="features.html" data-nav>Features</a><a
+          href="practice.html" data-nav>Practice</a><a href="interview.html" data-nav>Interview Prep</a><a
+          href="about.html" data-nav>About</a></div>
+      <a href="practice.html" class="btn btn-primary nav-cta">Start Practicing</a>
+      <button class="nav-toggle" data-nav-toggle aria-label="Menu"><span></span></button>
+    </nav>
+    <div class="mobile-menu glass-strong"><a href="index.html">Home</a><a href="features.html">Features</a><a
+        href="practice.html">Practice</a><a href="interview.html">Interview Prep</a><a href="about.html">About</a><a
+        href="practice.html" class="btn btn-primary">Start Practicing</a></div>
+  </div>
+
+  <main id="interview-root">
+    <section class="container page-head">
+      <h1>AI Mock <span class="text-grad">Interview</span></h1>
+      <p>Pick a field or upload your resume, answer questions, and get a full AI report.</p>
+
+      <!-- Step 1: Mode Selection -->
+      <div id="interview-mode-selector" class="interview-mode-nav">
+        <button id="mode-btn-general" class="mode-tab active" data-mode="general">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+          </svg>
+          <span>General Interview</span>
+        </button>
+        <button id="mode-btn-resume" class="mode-tab" data-mode="resume">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+          <span>Resume-Based Interview</span>
+          <span class="badge-new">NEW</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="container">
+      <!-- General Interview Fields (Step 1) -->
+      <div id="fields-grid" class="fields-grid"></div>
+
+      <!-- Step 2, 5 & 6: Resume-Based Preparation Container -->
+      <div id="resume-prep-section" class="resume-prep-container" style="display:none">
+        
+        <!-- Upload Card -->
+        <div id="resume-upload-card" class="panel glass-strong resume-card">
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <h2 style="font-size:22px;font-weight:700">Upload Your Resume</h2>
+          </div>
+          <p class="muted" style="font-size:14px;max-width:540px;margin:0 auto 24px;line-height:1.5">
+            Upload your resume (PDF or DOCX). Our AI will analyze your technical skills, projects, education, and experience to generate 10 personalized interview questions.
+          </p>
+
+          <input type="file" id="resume-file-input" accept=".pdf,.docx" style="display:none">
+
+          <div id="resume-dropzone" class="resume-dropzone">
+            <div class="drop-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <div class="drop-title">Drag & drop your resume here, or <span class="drop-link" id="browse-resume-link">browse file</span></div>
+            <div class="drop-sub">Supported formats: PDF or DOCX (Max 10MB)</div>
+          </div>
+
+          <!-- File details bar after selection -->
+          <div id="resume-file-bar" class="file-selected-bar" style="display:none">
+            <div class="file-details">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <div>
+                <div id="resume-filename-display" class="file-name">my_resume.pdf</div>
+                <div id="resume-filesize-display" class="file-meta">145 KB</div>
+              </div>
+            </div>
+            <button id="resume-remove-btn" class="btn-remove-file" type="button" title="Change file">Change File</button>
+          </div>
+
+          <!-- Error Alert Banner -->
+          <div id="resume-error-alert" class="resume-error-alert" style="display:none">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="resume-error-text">Please upload a valid PDF or DOCX file.</span>
+          </div>
+
+          <!-- Action Button -->
+          <button id="generate-resume-btn" class="btn btn-primary" style="margin-top:24px;width:100%;justify-content:center" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+            Generate 10 Personalized Questions
+          </button>
+        </div>
+
+        <!-- Loading State Card -->
+        <div id="resume-loading-card" class="panel glass-strong resume-loading-card" style="display:none">
+          <div class="ai-pulse-spinner"></div>
+          <div class="loading-title">Analyzing your resume and preparing personalized interview questions...</div>
+          <div class="loading-sub">Extracting education, technical skills, projects, and work experience with Gemini AI to generate a balanced 10-question interview.</div>
+        </div>
+
+        <!-- Resume Ready Confirmation Card (Step 6 - Questions hidden until Start Interview) -->
+        <div id="resume-preview-card" class="panel glass-strong resume-ready-card" style="display:none;padding:40px 32px">
+          <div class="ready-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="2.2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h2 style="font-size:24px;font-weight:700;margin-bottom:10px">Your personalized interview is ready!</h2>
+          <p class="muted" style="font-size:15px;max-width:520px;margin:0 auto 16px;line-height:1.6">
+            We've analyzed your resume and prepared <strong style="color:#E2E8F0"><span id="ready-question-count">10</span> questions</strong> based on your skills, projects, and experience.
+          </p>
+          <div class="preview-candidate-info" style="justify-content:center;margin-bottom:18px">
+            <span class="muted" style="font-size:13px">Tailored for:</span>
+            <span id="preview-candidate-name" class="candidate-pill">Candidate</span>
+            <span id="preview-detected-role" class="role-pill">Software Engineer</span>
+          </div>
+          <p class="muted" style="font-size:13px;margin-bottom:28px">
+            Questions will appear one at a time once you click <strong>Start Interview</strong>.
+          </p>
+
+          <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+            <button id="start-resume-interview-btn" class="btn btn-primary" style="min-width:200px;justify-content:center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              Start Interview
+            </button>
+            <button id="change-resume-btn" class="btn btn-ghost">
+              Upload Different Resume
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Active Interview Session View (Step 6 & 7) -->
+      <div id="session" class="session" style="display:none">
+        <div class="session-meta">
+          <div id="q-meta">—</div>
+          <button id="exit-session">Exit</button>
+        </div>
+        <div id="q-prog" class="session-prog">
+          <div style="width:0%"></div>
+        </div>
+        <div class="q-card glass-strong">
+          <div id="q-tags" class="q-tags" style="display:none">
+            <span id="q-category-badge" class="badge-cat badge-cat-technical">Technical</span>
+            <span id="q-difficulty-badge" class="badge-diff badge-diff-medium">Medium</span>
+          </div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2"
+            style="margin:0 auto">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+          </svg>
+          <p id="q-text" class="q">—</p>
+          <div class="big-timer">
+            <svg viewBox="0 0 128 128">
+              <circle cx="64" cy="64" r="56" stroke="rgba(255,255,255,.08)" stroke-width="6" fill="none" />
+              <circle id="big-ring" cx="64" cy="64" r="56" stroke="#06B6D4" stroke-width="6" fill="none"
+                stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="0"
+                style="filter:drop-shadow(0 0 10px #06B6D4);transition:stroke-dashoffset 1s linear" />
+            </svg>
+            <div style="text-align:center">
+              <div id="big-num" class="num">15</div>
+              <div class="lbl">seconds</div>
+            </div>
+          </div>
+          <!-- Answer recording controls (required by script.js interview logic) -->
+          <div class="ans-actions" style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+            <button id="start-answer" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+              </svg>
+              Start Answer
+            </button>
+            <button id="stop-answer" class="btn rec-stop" style="display:none">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="5" y="5" width="14" height="14" rx="2" />
+              </svg>
+              Stop
+            </button>
+          </div>
+          <p id="answer-status"
+            style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px;min-height:20px"></p>
+          
+          <!-- Navigation Actions: Previous, Skip Question, Next Question -->
+          <div class="session-nav-actions">
+            <button id="prev-q" class="btn btn-ghost" type="button" style="display:none">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              Previous
+            </button>
+            <button id="skip-q" class="btn btn-skip" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 4 15 12 5 20 5 4"/>
+                <line x1="19" y1="5" x2="19" y2="19"/>
+              </svg>
+              Skip Question
+            </button>
+            <button id="next-q" class="btn btn-primary" type="button" disabled>Next Question
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Report View (Step 8) -->
+      <div id="report" class="report-grid" style="display:none">
+        <div class="panel glass-strong">
+          <h2 id="report-title" style="font-size:24px;font-weight:700">Final Report</h2>
+          <p id="report-sub" class="muted" style="font-size:13px">—</p>
+
+          <!-- Evaluation Summary: Overall Score, Answer Quality, Completion Rate -->
+          <div id="report-eval-summary" class="eval-summary-grid">
+            <div class="eval-stat-card eval-overall">
+              <div class="eval-stat-label">Overall Interview Score</div>
+              <div id="metric-overall-score" class="eval-stat-value">—</div>
+              <div id="metric-overall-sub" class="eval-stat-sub">Answer Quality × Completion</div>
+            </div>
+            <div class="eval-stat-card eval-quality">
+              <div class="eval-stat-label">Answer Quality Score</div>
+              <div id="metric-answer-quality" class="eval-stat-value">—</div>
+              <div id="metric-quality-sub" class="eval-stat-sub">Answered questions only</div>
+            </div>
+            <div class="eval-stat-card eval-completion">
+              <div class="eval-stat-label">Completion Rate</div>
+              <div id="metric-completion-rate" class="eval-stat-value">—</div>
+              <div id="metric-completion-sub" class="eval-stat-sub">0 answered · 0 skipped</div>
+            </div>
+          </div>
+
+          <div id="all-skipped-banner" class="all-skipped-banner" style="display:none">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div id="all-skipped-message">
+              All questions were skipped. An Answer Quality Score cannot be calculated without at least one answered question.
+            </div>
+          </div>
+
+          <div id="report-speech-metrics">
+            <div class="scores" style="margin-top:24px">
+              <div data-score data-value="0" data-label="Overall" data-color="purple" data-size="100"></div>
+              <div data-score data-value="0" data-label="Confidence" data-color="cyan" data-size="100"></div>
+              <div data-score data-value="0" data-label="Clarity" data-color="blue" data-size="100"></div>
+            </div>
+            <div style="margin-top:24px">
+              <div class="bar">
+                <div class="bar-label"><span class="l">Communication</span><span>0%</span></div>
+                <div class="bar-track">
+                  <div class="bar-fill p" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="bar">
+                <div class="bar-label"><span class="l">Structure</span><span>0%</span></div>
+                <div class="bar-track">
+                  <div class="bar-fill c" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="bar">
+                <div class="bar-label"><span class="l">Technical depth</span><span>0%</span></div>
+                <div class="bar-track">
+                  <div class="bar-fill b" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="report-side">
+          <div class="side-card glass-strong s">
+            <div class="head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1" />
+                <path d="M22 4 12 14.01l-3-3" />
+              </svg> Strengths</div>
+            <ul>
+              <li>• Confident tone throughout</li>
+              <li>• Clear, structured opening</li>
+              <li>• Good use of examples</li>
+            </ul>
+          </div>
+          <div class="side-card glass-strong w">
+            <div class="head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 8v4M12 16h.01" />
+              </svg> Improve</div>
+            <ul>
+              <li>• Slow down on technical terms</li>
+              <li>• Reduce filler words ("like", "um")</li>
+              <li>• Land each answer with a clear conclusion</li>
+            </ul>
+          </div>
+          <div id="suggestions-side-card" class="side-card glass-strong i" style="display:none">
+            <div class="head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+              </svg> Recommendations</div>
+            <ul></ul>
+          </div>
+          <button id="run-again" class="btn btn-primary" style="justify-content:center">Run another mock</button>
+        </div>
+
+        <!-- Detailed Q&A Response Review (Step 8) -->
+        <div id="qa-review-container" class="qa-review-container" style="display:none">
+          <div class="panel glass-strong qa-review-card">
+            <div style="display:flex;align-items:center;gap:10px">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <h3 style="font-size:20px;font-weight:700">Interview Response Breakdown</h3>
+            </div>
+            <p class="muted" style="font-size:13px;margin-top:4px">Review the questions and your recorded speech transcripts below.</p>
+            <div id="qa-review-list" class="qa-list"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg></span><span class="text-grad">SpeakUpAI</span></div>
+        <p>Train your voice, sharpen your communication, and crack interviews with an AI coach.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="practice.html">Practice</a></li>
+          <li><a href="interview.html">Interview Prep</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="mailto:hello@speakupai.com">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">© <span id="yr"></span> SpeakUpAI — Speak with confidence.</div>
+  </footer>
+  <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+  <script src="script.js"></script>
+</body>
+
+</html>

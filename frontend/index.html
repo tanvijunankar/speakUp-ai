@@ -1,59 +1,342 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <title>SpeakUp - Speaking Practice</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SpeakUpAI — Improve Communication &amp; Crack Interviews with AI</title>
+    <meta name="description"
+        content="AI-powered communication training and interview prep. Practice speaking, get feedback on confidence, fluency and pronunciation." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <h2>🎤 Speaking Practice</h2>
+    <!-- NAVBAR -->
+    <div class="nav-wrap">
+        <nav class="nav glass-strong">
+            <a href="index.html" class="brand">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="9" y="2" width="6" height="12" rx="3" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+                    </svg>
+                </span>
+                <span class="text-grad">SpeakUpAI</span>
+            </a>
+            <div class="nav-links">
+                <a href="index.html" data-nav>Home</a>
+                <a href="features.html" data-nav>Features</a>
+                <a href="practice.html" data-nav>Practice</a>
+                <a href="interview.html" data-nav>Interview Prep</a>
+                <a href="about.html" data-nav>About</a>
+            </div>
+            <a href="practice.html" class="btn btn-primary nav-cta">Start Practicing</a>
+            <button class="nav-toggle" data-nav-toggle aria-label="Menu"><span></span></button>
+        </nav>
+        <div class="mobile-menu glass-strong">
+            <a href="index.html">Home</a>
+            <a href="features.html">Features</a>
+            <a href="practice.html">Practice</a>
+            <a href="interview.html">Interview Prep</a>
+            <a href="about.html">About</a>
+            <a href="practice.html" class="btn btn-primary">Start Practicing</a>
+        </div>
+    </div>
 
-    <h3 id="theme">Theme</h3>
-    <h2 id="topic">Click spin to get topic</h2>
+    <main>
+        <!-- HERO -->
+        <section class="container hero">
+            <div class="fade-up">
+                <h1>Improve Your Communication &amp; <span class="text-grad">Crack Interviews</span> with AI</h1>
+                <p class="lead">SpeakUpAI helps you practice speaking on random topics and prepare for real-life
+                    interviews — spin the wheel, speak, and get instant feedback on confidence, fluency, and pace.</p>
+                <div class="hero-actions">
+                    <a href="practice.html" class="btn btn-primary">Start Practicing
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M5 12h14M13 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                    <a href="interview.html" class="btn btn-ghost">Try Mock Interview</a>
+                </div>
+            </div>
+            <div class="fade-up d2">
+                <div class="orb">
+                    <div class="halo"></div>
+                    <div class="ring r1"></div>
+                    <div class="ring r2"></div>
+                    <div class="pulse"></div>
+                    <div class="pulse p2"></div>
+                    <div class="core">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="2" width="6" height="12" rx="3" />
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+                        </svg>
+                    </div>
+                    <div class="waves" data-waves="9"></div>
+                </div>
+            </div>
+        </section>
 
-    <button id="spinBtn">🎡 Spin Topic</button>
+        <!-- FEATURES -->
+        <section class="container section">
+            <div class="section-head">
+                <h2>Two ways to <span class="text-grad">level up</span></h2>
+                <p>Pick a focus and let the AI take it from there.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feat-card glass-strong purple">
+                    <div class="feat-head">
+                        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="2" width="6" height="12" rx="3" />
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+                            </svg></div>
+                        <h3>Communication Practice</h3>
+                    </div>
+                    <p class="feat-desc">Spin the wheel for a random topic, set a duration, and speak. AI scores
+                        confidence, fluency, filler words, pronunciation and pace.</p>
+                    <div class="wheel-wrap">
+                        <div class="wheel">
+                            <div class="pointer"></div>
+                            <div class="halo"></div>
+                            <div class="wheel-disc" data-wheel-labels></div>
+                            <div class="wheel-center">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC"
+                                    stroke-width="2">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bar">
+                        <div class="bar-label"><span class="l">Confidence</span><span>86%</span></div>
+                        <div class="bar-track">
+                            <div class="bar-fill p" style="width:86%"></div>
+                        </div>
+                    </div>
+                    <div class="bar">
+                        <div class="bar-label"><span class="l">Fluency</span><span>78%</span></div>
+                        <div class="bar-track">
+                            <div class="bar-fill c" style="width:78%"></div>
+                        </div>
+                    </div>
+                    <div class="bar">
+                        <div class="bar-label"><span class="l">Pronunciation</span><span>91%</span></div>
+                        <div class="bar-track">
+                            <div class="bar-fill b" style="width:91%"></div>
+                        </div>
+                    </div>
+                    <a href="practice.html" class="feat-link">Start practice
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M5 12h14M13 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                </div>
 
-    <label>Select Time:</label>
-    <select id="timeSelect">
-        <option value="60">60 sec</option>
-        <option value="90" selected>90 sec</option>
-        <option value="120">120 sec</option>
-    </select>
+                <div class="feat-card glass-strong cyan">
+                    <div class="feat-head">
+                        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="7" width="20" height="14" rx="2" />
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                            </svg></div>
+                        <h3>Interview Preparation</h3>
+                    </div>
+                    <p class="feat-desc">Pick your field — Software, HR, Marketing, Data Science — and run a real mock
+                        with timed questions and a final report.</p>
+                    <div class="chips">
+                        <div class="chip glass">Software Dev</div>
+                        <div class="chip glass">Data Science</div>
+                        <div class="chip glass">HR</div>
+                        <div class="chip glass">Marketing</div>
+                        <div class="chip glass">AI / ML</div>
+                        <div class="chip glass">Finance</div>
+                    </div>
+                    <div class="timer-row glass">
+                        <div class="timer-info">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="13" r="8" />
+                                <path d="M12 9v4l2 2M9 2h6" />
+                            </svg>
+                            <div>
+                                <div style="font-size:14px;font-weight:600">15s countdown</div>
+                                <div style="font-size:12px;color:var(--muted)">Auto-next on timeout</div>
+                            </div>
+                        </div>
+                        <div class="timer-circ" data-mini-timer></div>
+                    </div>
+                    <a href="interview.html" class="feat-link">Start mock interview
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M5 12h14M13 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </section>
 
-    <button id="start" type="button">Start Recording</button>
-    <button id="stop" type="button">Stop Recording</button>
-    <button id="reset">Try Again</button>
+        <!-- DASHBOARD -->
+        <section class="container section">
+            <div class="dash-head">
+                <div>
+                    <h2>Track your <span class="text-grad">progress</span></h2>
+                    <p class="muted">A premium analytics dashboard built for speakers.</p>
+                </div>
+                <span class="pill glass">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 7l-10 10-4-4-7 7" />
+                        <path d="M16 7h6v6" />
+                    </svg>
+                    +18% this week
+                </span>
+            </div>
+            <div class="dash-grid">
+                <div class="dash-card glass-strong">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                        <div>
+                            <h3>Overall performance</h3>
+                            <div class="sub">Last 12 sessions</div>
+                        </div>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(148,163,184,1)"
+                            stroke-width="2">
+                            <path d="M3 3v18h18" />
+                            <rect x="7" y="12" width="3" height="6" />
+                            <rect x="13" y="8" width="3" height="10" />
+                            <rect x="19" y="5" width="3" height="13" />
+                        </svg>
+                    </div>
+                    <canvas data-chart class="chart"></canvas>
+                </div>
+                <div class="dash-card glass-strong">
+                    <h3>Latest scores</h3>
+                    <div class="scores">
+                        <div data-score data-value="86" data-label="Confidence" data-color="purple" data-size="86">
+                        </div>
+                        <div data-score data-value="78" data-label="Fluency" data-color="cyan" data-size="86"></div>
+                        <div data-score data-value="91" data-label="Pace" data-color="blue" data-size="86"></div>
+                    </div>
+                    <div style="margin-top:24px">
+                        <div class="bar">
+                            <div class="bar-label"><span class="l">Filler words</span><span>28%</span></div>
+                            <div class="bar-track">
+                                <div class="bar-fill p" style="width:28%"></div>
+                            </div>
+                        </div>
+                        <div class="bar">
+                            <div class="bar-label"><span class="l">Pronunciation</span><span>91%</span></div>
+                            <div class="bar-track">
+                                <div class="bar-fill c" style="width:91%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-    <p id="status">Status: Idle</p>
-    <p id="transcript">Transcript will appear here...</p>
-    <p id="analysis"></p>
+            <div class="tips-grid">
+                <div class="tip glass">
+                    <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18a4 4 0 0 1-4-4V6a3 3 0 0 1 6 0v8M15 18a4 4 0 0 0 4-4V6a3 3 0 0 0-6 0v8" />
+                        </svg></div>
+                    <h4>Slow down 8%</h4>
+                    <p>Your pace spikes near key points. Try a half-second pause before each main idea.</p>
+                </div>
+                <div class="tip glass">
+                    <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.6 1 1.5 1 2.3h6c0-.8.4-1.7 1-2.3A7 7 0 0 0 12 2z" />
+                        </svg></div>
+                    <h4>Cut "um" &amp; "like"</h4>
+                    <p>Filler words dropped 22% this week. Replace them with intentional silence.</p>
+                </div>
+                <div class="tip glass">
+                    <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z" />
+                        </svg></div>
+                    <h4>Project your voice</h4>
+                    <p>Open your chest and breathe lower — it boosted your confidence score by 11%.</p>
+                </div>
+            </div>
+        </section>
 
-    <h2>🎯 Interview Mode</h2>
+        <!-- CTA -->
+        <section class="container section">
+            <div class="cta glass-strong">
+                <h2>Speak with <span class="text-grad">unshakeable confidence</span></h2>
+                <p>Your AI coach is one click away. Start your first session in under 30 seconds.</p>
+                <a href="practice.html" class="btn btn-primary">Start Practicing Free
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12h14M13 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+        </section>
+    </main>
 
-<!--ROLE SELECTION # add 2 more categories-->
+    <!-- FOOTER -->
+    <footer>
+        <div class="foot-grid">
+            <div>
+                <div class="brand">
+                    <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <rect x="9" y="2" width="6" height="12" rx="3" />
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+                        </svg></span>
+                    <span class="text-grad">SpeakUpAI</span>
+                </div>
+                <p>Train your voice, sharpen your communication, and crack interviews with an AI coach in your pocket.
+                </p>
+                <div class="socials">
+                    <a href="#" class="glass" aria-label="Twitter"><svg viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M22 5.8c-.7.3-1.5.6-2.4.7.9-.5 1.5-1.3 1.8-2.3-.8.5-1.7.8-2.6 1A4.1 4.1 0 0 0 12 9.1c0 .3 0 .6.1.9-3.4-.2-6.4-1.8-8.4-4.3-.4.6-.6 1.3-.6 2 0 1.4.7 2.7 1.8 3.4-.7 0-1.3-.2-1.8-.5v.1c0 2 1.4 3.6 3.3 4-.4.1-.8.2-1.2.2-.3 0-.6 0-.9-.1.6 1.6 2.1 2.8 3.9 2.9-1.4 1.1-3.2 1.8-5.2 1.8H2c1.8 1.2 4 1.9 6.3 1.9 7.5 0 11.7-6.3 11.7-11.7v-.5c.8-.6 1.5-1.3 2-2.1z" />
+                        </svg></a>
+                    <a href="#" class="glass" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.3 18.3H5.7V9.7h2.6v8.6zM7 8.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11.3 9.8h-2.6v-4.2c0-1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.2v4.3H10V9.7h2.5v1.2c.4-.7 1.2-1.4 2.5-1.4 2.7 0 3.2 1.8 3.2 4.1v4.7z" />
+                        </svg></a>
+                    <a href="#" class="glass" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.8v2.6c0 .3.2.6.7.5A10 10 0 0 0 12 2z" />
+                        </svg></a>
+                    <a href="mailto:hello@speakupai.com" class="glass" aria-label="Email"><svg viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                            <path d="M22 6l-10 7L2 6" />
+                        </svg></a>
+                </div>
+            </div>
+            <div class="foot-col">
+                <h4>Product</h4>
+                <ul>
+                    <li><a href="features.html">Features</a></li>
+                    <li><a href="practice.html">Practice</a></li>
+                    <li><a href="interview.html">Interview Prep</a></li>
+                </ul>
+            </div>
+            <div class="foot-col">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="about.html">About</a></li>
+                    <li><a href="mailto:hello@speakupai.com">Contact</a></li>
+                    <li><a href="#">Privacy</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="foot-bottom">© <span id="yr"></span> SpeakUpAI — Speak with confidence.</div>
+    </footer>
 
-    <label>Select Role:</label>
-
-    <select id="role">
-       <option value="hr">HR</option>
-       <option value="sde">Software Developer</option>
-       <option value="aiml">AI/ML</option>
-       <option value="data">Data Analyst</option>
-       <option value="marketing">Marketing</option>
-       <option value="finance">Finance</option>
-    </select>
-
-    <p id="question">Question will appear here</p>
-
-    <button id="startInterview">Start Interview</button>
-    <button id="startAnswer">Start Answer</button>
-    <button id="stopAnswer">Stop Answer</button>
-    <button id="nextQuestion">Next Question</button>
-
-    <p id="statusInterview">Status: Idle</p>
-    <p id="analysisInterview"></p>
-
-    <script type="module" src="script.js"></script>
+    <script src="script.js"></script>
 </body>
+
 </html>

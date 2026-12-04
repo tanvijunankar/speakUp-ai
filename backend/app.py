@@ -1,10 +1,27 @@
 from flask import Flask, request, jsonify, send_from_directory
 import os
 import time
+import traceback
 
 from config import FRONTEND_FOLDER, UPLOAD_FOLDER
 from speech import transcribe_audio
-from analysis import analyze_speech
+from analysis import analyze_speech, analyze_speech_fast
+from gemini_helper import (
+    generate_all_questions,
+    generate_batch_analysis,
+    summarize_interview_answers,
+    build_all_skipped_report,
+    apply_completion_scoring
+)
+from resume_parser import (
+    parse_resume,
+    validate_file_metadata,
+    UnsupportedFormatError,
+    FileSizeExceededError,
+    EmptyResumeError,
+    CorruptedFileError
+)
+from interview_generator import generate_resume_interview, InterviewGenerationError
 
 app = Flask(__name__, static_folder=FRONTEND_FOLDER)
 
@@ -12,117 +29,21 @@ app = Flask(__name__, static_folder=FRONTEND_FOLDER)
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
-# ---------- QUESTIONS ----------            #NEW QUE ROLE VICE
-questions = {
 
-    "sde": [
-        "Tell me about yourself and your interest in software development.",
-        "Can you explain object-oriented programming with a real-life example?",
-        "What is the difference between an array and a linked list?",
-        "What is time complexity and why is it important?",
-        "Explain recursion with a simple example.",
-        "What is the difference between stack and queue?",
-        "Can you explain the concept of APIs and where they are used?",
-        "What is debugging and how do you usually debug code?",
-        "What is the difference between Java and Python?",
-        "Can you explain database normalization in simple words?",
-        "What is Git and why is version control important?",
-        "Describe a challenging coding problem you solved recently.",
-        "What are the main principles of clean code?",
-        "How would you optimize a slow-running program?",
-        "Explain the difference between frontend and backend development."
-    ],
+# ---------- GLOBAL ERROR HANDLER ----------
+# Ensures Flask NEVER returns an HTML error page to API consumers.
 
-    "aiml": [
-        "Tell me about yourself and your interest in Artificial Intelligence and Machine Learning.",
-        "What is machine learning and where is it used in real life?",
-        "Explain supervised and unsupervised learning with examples.",
-        "What is overfitting and how can it be prevented?",
-        "What is the purpose of training data in machine learning?",
-        "Can you explain the difference between classification and regression?",
-        "What is a neural network in simple words?",
-        "What is feature selection and why is it important?",
-        "What is the difference between AI, ML, and Deep Learning?",
-        "What is model accuracy and how is it measured?",
-        "What is a dataset and what makes a good dataset?",
-        "Can you explain the role of data preprocessing in ML?",
-        "What are some real-world applications of machine learning?",
-        "Explain bias and variance in machine learning.",
-        "Describe a machine learning project you would like to build."
-    ],
+@app.errorhandler(Exception)
+def handle_exception(e):
+    print(f"[Flask] Unhandled error: {e}")
+    traceback.print_exc()
+    return jsonify({"error": str(e)}), 500
 
-    "data": [
-        "Introduce yourself.",
-        "What is data cleaning and why is it important?",
-        "Explain mean, median, and mode with examples.",
-        "What is SQL and where is it commonly used?",
-        "Can you explain database normalization?",
-        "What is data visualization and why is it useful?",
-        "What tools are commonly used for data analysis?",
-        "What is correlation in data analysis?",
-        "What is an outlier and how can it affect analysis?",
-        "Explain the importance of Excel in data analysis.",
-        "What is the difference between structured and unstructured data?",
-        "Can you explain the process of analyzing a dataset?",
-        "What is the role of statistics in data science?",
-        "Describe a situation where data can help in decision-making.",
-        "What is the difference between data analysis and data science?"
-    ],
 
-    "hr": [
-        "Tell me about yourself, your background, and your strengths.",
-        "Why should we hire you for this role?",
-        "What are your biggest strengths and how do they help you?",
-        "Tell me about a challenge you faced and how you handled it.",
-        "Where do you see yourself in the next five years?",
-        "Why do you want to work with our company?",
-        "What motivates you to perform well?",
-        "Tell me about one of your weaknesses and how you are improving it.",
-        "How do you handle stress and pressure during difficult situations?",
-        "Describe a time when you worked successfully in a team.",
-        "How do you manage your time and prioritize tasks?",
-        "Tell me about a failure and what you learned from it.",
-        "What are your short-term and long-term career goals?",
-        "How would your friends or teammates describe you?",
-        "Why are communication skills important in the workplace?"
-    ],
+@app.errorhandler(404)
+def not_found(e):
+    return jsonify({"error": "Not found"}), 404
 
-    "marketing": [
-        "Introduce yourself and tell me about your interest in marketing.",
-        "What is digital marketing and why is it important today?",
-        "Can you explain the concept of SEO in simple words?",
-        "What is social media marketing and how does it help brands?",
-        "How would you promote a newly launched product online?",
-        "What is branding and why does it matter?",
-        "Who is a target audience and how do marketers identify it?",
-        "What is content marketing and how is it effective?",
-        "How do online advertisements work?",
-        "What is influencer marketing and when should brands use it?",
-        "How can companies measure the success of a marketing campaign?",
-        "What makes a marketing campaign successful?",
-        "How would you market a product with a low budget?",
-        "Describe a brand whose marketing strategy you admire.",
-        "Why is customer feedback important in marketing?"
-    ],
-
-    "finance": [
-        "Tell me about yourself and your interest in finance.",
-        "What is budgeting and why is it important?",
-        "Can you explain profit and loss in simple words?",
-        "What is the difference between saving and investing?",
-        "What is a balance sheet?",
-        "Why is financial planning important?",
-        "What is inflation and how does it affect the economy?",
-        "What is the role of banks in the financial system?",
-        "Can you explain the concept of taxation?",
-        "What is the stock market and how does it work?",
-        "Why is risk management important in finance?",
-        "What is the difference between assets and liabilities?",
-        "How do companies manage their finances effectively?",
-        "What is the importance of financial analysis?",
-        "Describe a real-world financial problem and how it can be solved."
-    ]
-}
 
 # ---------- ROUTES ----------
 
@@ -138,75 +59,232 @@ def serve_static(filename):
 
 @app.route("/upload", methods=["POST"])
 def upload_audio():
-    file = request.files.get("audio")
+    """Transcribe uploaded audio.
+    - mode=interview  → fast path (Whisper only, no Gemini)
+    - mode=practice   → full path (Whisper + Gemini feedback)
+    - no mode         → full path (backward-compatible)
+    """
+    try:
+        file = request.files.get("audio")
 
-    if not file:
-        return jsonify({"error": "No file"}), 400
+        if not file:
+            return jsonify({"error": "No file"}), 400
 
-    filename = f"recording_{int(time.time())}.wav"
-    filepath = os.path.join(UPLOAD_FOLDER, filename)
+        filename = f"recording_{int(time.time())}.wav"
+        filepath = os.path.join(UPLOAD_FOLDER, filename)
 
-    file.save(filepath)
+        file.save(filepath)
 
-    print("Transcribing...")
+        print("Transcribing...")
 
-    transcript = transcribe_audio(filepath)
-    duration = float(request.form.get("duration", 1))
+        transcript = transcribe_audio(filepath)
 
-    analysis = analyze_speech(transcript, duration)
+        duration = float(
+            request.form.get("duration", 1)
+        )
 
-    print("Transcript:", transcript)
+        mode = request.form.get("mode", "practice")
 
-    return jsonify({
-        "transcript": transcript,
-        **analysis
-    })
+        print(f"Transcript: {transcript}")
 
-@app.route("/get-question", methods=["POST"])   #after first question randomize questions 
-def get_question():
-    import random
+        if mode == "interview":
+            # Fast path — Whisper only, no Gemini
+            stats = analyze_speech_fast(transcript, duration)
+            return jsonify({
+                "transcript": transcript,
+                **stats
+            })
+        else:
+            # Full path — Whisper + Gemini feedback (practice page)
+            question = request.form.get("question", "")
+            analysis = analyze_speech(
+                transcript,
+                duration,
+                question
+            )
+            return jsonify({
+                "transcript": transcript,
+                **analysis
+            })
 
-    global asked
+    except Exception as e:
+        print(f"[/upload] Error: {e}")
+        traceback.print_exc()
+        return jsonify({
+            "error": str(e),
+            "transcript": "",
+            "word_count": 0,
+            "filler_count": 0,
+            "wpm": 0,
+            "feedback": "Processing failed. Please try again.",
+            "score": 0,
+            "confidence": 0,
+            "fluency": 0,
+            "pace": 0
+        }), 500
 
-    role = request.form.get("role")
 
-    role_questions = questions.get(role, questions["hr"])
+@app.route("/start-session", methods=["POST"])
+def start_session():
+    """Generate ALL 10 interview questions in ONE Gemini call.
+    Expects form data: role=<string>
+    Returns: { questions: [str, str, ...] }  (list of 10)
+    """
+    try:
+        role = request.form.get("role", "hr")
 
-    # initialize tracking
-    if 'asked' not in globals():
-        asked = {}
+        print(f"[/start-session] Generating 10 questions for role={role}")
 
-    if role not in asked:
-        asked[role] = []
-
-    # FIRST QUESTION ALWAYS
-    if len(asked[role]) == 0:
-        first_question = role_questions[0]
-
-        asked[role].append(first_question)
+        questions = generate_all_questions(role)
 
         return jsonify({
-            "question": first_question
+            "questions": questions
         })
 
-    # remaining questions except first one
-    remaining = [
-        q for q in role_questions[1:]
-        if q not in asked[role]
-    ]
+    except Exception as e:
+        print(f"[/start-session] Error: {e}")
+        traceback.print_exc()
+        # Return fallback set so interview can proceed
+        return jsonify({
+            "questions": [
+                "Tell me about yourself.",
+                "Why are you interested in this role?",
+                "What are your key strengths?",
+                "Describe a challenge you overcame.",
+                "Where do you see yourself in five years?",
+                "What motivates you to work hard?",
+                "How do you handle pressure?",
+                "Tell me about a team project you worked on.",
+                "What is your biggest weakness and how are you improving it?",
+                "Do you have any questions for us?"
+            ]
+        }), 200
 
-    # reset when all used
-    if not remaining:
-        asked[role] = [role_questions[0]]
-        remaining = role_questions[1:]
 
-    question = random.choice(remaining)
+@app.route("/generate-resume-interview", methods=["POST"])
+@app.route("/upload-resume", methods=["POST"])
+def generate_resume_interview_route():
+    """Extract text from uploaded resume (PDF/DOCX) and generate 10 tailored interview questions.
+    Expects multipart form: 'resume' file.
+    Cleans up temporary file immediately.
+    Returns:
+    {
+        "success": True,
+        "filename": str,
+        "candidate_name": str,
+        "detected_role": str,
+        "questions": [
+            {"id": int, "category": str, "difficulty": str, "question": str},
+            ...
+        ]
+    }
+    """
+    file = request.files.get("resume")
+    if not file or not file.filename:
+        return jsonify({"error": "No resume file uploaded. Please select a .pdf or .docx file."}), 400
 
-    asked[role].append(question)
+    filename = file.filename
+    temp_path = None
+    try:
+        # Validate extension
+        validate_file_metadata(filename)
 
-    return jsonify({
-        "question": question
-    })
+        # Save to temporary file for parsing
+        import uuid
+        ext = filename.rsplit(".", 1)[1].lower()
+        temp_filename = f"resume_{uuid.uuid4().hex[:10]}.{ext}"
+        temp_path = os.path.join(UPLOAD_FOLDER, temp_filename)
+        file.save(temp_path)
+
+        file_size = os.path.getsize(temp_path)
+        validate_file_metadata(filename, file_size)
+
+        # Parse text from resume
+        extracted_text = parse_resume(temp_path, filename, file_size)
+
+        # Generate structured interview questions with Gemini
+        interview_data = generate_resume_interview(extracted_text)
+
+        return jsonify({
+            "success": True,
+            "filename": filename,
+            **interview_data
+        }), 200
+
+    except (UnsupportedFormatError, FileSizeExceededError, EmptyResumeError, CorruptedFileError) as e:
+        print(f"[/generate-resume-interview] Validation/parsing error: {e}")
+        return jsonify({"error": str(e)}), 400
+    except InterviewGenerationError as e:
+        print(f"[/generate-resume-interview] Generation error: {e}")
+        return jsonify({"error": str(e)}), 500
+    except Exception as e:
+        print(f"[/generate-resume-interview] Unexpected error: {e}")
+        traceback.print_exc()
+        return jsonify({"error": f"An unexpected error occurred while processing the resume: {str(e)}"}), 500
+    finally:
+        # Secure cleanup: remove uploaded resume file immediately
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except Exception as ce:
+                print(f"[Cleanup] Error removing temporary file {temp_path}: {ce}")
+
+
+@app.route("/final-analysis", methods=["POST"])
+def final_analysis():
+    """Batch-analyse an entire interview session with ONE Gemini call.
+    Expects JSON body: { role: str, answers: [{question, transcript, duration, status, skipped, category, difficulty}, …] }
+    """
+    answers = []
+    try:
+        data = request.get_json(force=True)
+
+        role = data.get("role", "hr")
+        answers = data.get("answers", [])
+
+        if not answers:
+            return jsonify({"error": "No answers provided"}), 400
+
+        print(f"[/final-analysis] Analysing {len(answers)} entries for role={role}")
+
+        result = generate_batch_analysis(role, answers)
+
+        return jsonify(result)
+
+    except Exception as e:
+        print(f"[/final-analysis] Error: {e}")
+        traceback.print_exc()
+        answered_items, skipped_items = summarize_interview_answers(answers)
+        if len(answered_items) == 0:
+            return jsonify(build_all_skipped_report(answers)), 200
+        fallback = {
+            "overall_score": 50,
+            "confidence": 50,
+            "fluency": 50,
+            "pace": 50,
+            "communication": 50,
+            "structure": 50,
+            "technical_depth": 50,
+            "strengths": [
+                "Completed the interview",
+                "Showed up and tried",
+                f"Answered {len(answered_items)} of {len(answers)} questions"
+            ],
+            "weaknesses": [
+                "Analysis could not be generated",
+                "Try again for detailed feedback",
+                "Keep practicing"
+            ],
+            "suggestions": [
+                "Practice answering common interview questions",
+                "Use the STAR method",
+                "Record and review your answers"
+            ],
+            "summary": "Report generation failed. Showing completion metrics."
+        }
+        return jsonify(apply_completion_scoring(
+            fallback, len(answered_items), len(skipped_items), len(answers), skipped_items
+        )), 200  # return 200 with fallback so frontend still works
 
 
 # ---------- RUN ----------

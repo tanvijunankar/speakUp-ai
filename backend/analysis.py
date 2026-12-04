@@ -1,4 +1,8 @@
-def analyze_speech(transcript, duration):
+from gemini_helper import generate_feedback
+import re
+
+
+def analyze_speech(transcript, duration, question):
 
     words = transcript.split()
     word_count = len(words)
@@ -10,54 +14,118 @@ def analyze_speech(transcript, duration):
 
     fillers = ["um", "uh", "like", "you know", "basically"]
 
-    filler_count = sum(transcript.lower().count(f) for f in fillers)
+    filler_count = sum(
+        transcript.lower().count(f)
+        for f in fillers
+    )
 
-    feedback = []
+    # --- Gemini feedback (with fallback) ---
+    try:
+        response = generate_feedback(
+            question,
+            transcript,
+            duration
+        )
+    except Exception as e:
+        print("[Analysis] generate_feedback crashed:", e)
+        response = (
+            "SCORE: 5\n"
+            "CONFIDENCE: 50\n"
+            "FLUENCY: 50\n"
+            "PACE: 50\n"
+            "FEEDBACK: AI feedback unavailable."
+        )
 
-    # ---------- SPEAKING SPEED ----------
+    # default values
+    score = 5
+    confidence = 70
+    fluency = 70
+    pace = 70
+    feedback = response
 
-    if wpm < 100:
-        feedback.append("Try speaking slightly faster.")
-    elif wpm > 180:
-        feedback.append("Try slowing down for better clarity.")
-    else:
-        feedback.append("Good speaking speed.")
+    try:
 
-    # ---------- ANSWER LENGTH ----------
+        score_match = re.search(
+            r"SCORE:\s*(\d+)",
+            response
+        )
 
-    if word_count < 5:
-        feedback.append("Try speaking for a longer duration.")
-    elif word_count < 15:
-        feedback.append("Your response was decent but could be more detailed.")
-    else:
-        feedback.append("Your response was detailed and meaningful.")
+        confidence_match = re.search(
+            r"CONFIDENCE:\s*(\d+)",
+            response
+        )
 
-    # ---------- FILLERS ----------
+        fluency_match = re.search(
+            r"FLUENCY:\s*(\d+)",
+            response
+        )
 
-    if filler_count > 5:
-        feedback.append("Reduce filler words to sound more confident.")
-    else:
-        feedback.append("Good fluency and confidence.")
+        pace_match = re.search(
+            r"PACE:\s*(\d+)",
+            response
+        )
 
-    # ---------- SCORE ----------
+        feedback_match = re.search(
+            r"FEEDBACK:\s*(.*)",
+            response,
+            re.DOTALL
+        )
 
-    score = 10
+        if score_match:
+            score = int(score_match.group(1))
 
-    if filler_count > 5:
-        score -= 2
+        if confidence_match:
+            confidence = int(
+                confidence_match.group(1)
+            )
 
-    if word_count < 15:
-        score -= 2
+        if fluency_match:
+            fluency = int(
+                fluency_match.group(1)
+            )
 
-    if wpm < 100 or wpm > 180:
-        score -= 1
+        if pace_match:
+            pace = int(
+                pace_match.group(1)
+            )
 
-    score = max(score, 0)
+        if feedback_match:
+            feedback = feedback_match.group(1).strip()
+
+    except Exception as e:
+        print("Gemini parsing error:", e)
 
     return {
         "word_count": word_count,
         "filler_count": filler_count,
         "wpm": round(wpm, 2),
-        "feedback": " ".join(feedback),
-        "score": score
+        "feedback": feedback,
+        "score": score,
+        "confidence": confidence,
+        "fluency": fluency,
+        "pace": pace
+    }
+
+
+def analyze_speech_fast(transcript, duration):
+    """Lightweight analysis — word count, WPM, fillers only.
+    No Gemini call.  Used during interview for instant response."""
+
+    words = transcript.split()
+    word_count = len(words)
+
+    wpm = (word_count / duration) * 60 if duration > 0 else 0
+    if duration < 2:
+        wpm = 0
+
+    fillers = ["um", "uh", "like", "you know", "basically"]
+    filler_count = sum(
+        transcript.lower().count(f)
+        for f in fillers
+    )
+
+    return {
+        "word_count": word_count,
+        "filler_count": filler_count,
+        "wpm": round(wpm, 2),
     }
