@@ -3,3 +3,5 @@ flask-cors
 openai-whisper
 torch
 python-dotenv
+pypdf
+python-docx

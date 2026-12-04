@@ -573,14 +573,45 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var RC = 2 * Math.PI * 56; // ring circumference (r=56 in SVG viewBox 128, dasharray=351.86)
 
     // ---- Element refs ----
+    // Mode switcher
+    var modeBtnGeneral = root.querySelector('#mode-btn-general');
+    var modeBtnResume = root.querySelector('#mode-btn-resume');
     var fieldsList = root.querySelector('#fields-grid');
+    var resumePrepSection = root.querySelector('#resume-prep-section');
+
+    // Resume upload & preview elements
+    var resumeUploadCard = root.querySelector('#resume-upload-card');
+    var resumeLoadingCard = root.querySelector('#resume-loading-card');
+    var resumePreviewCard = root.querySelector('#resume-preview-card');
+    var resumeDropzone = root.querySelector('#resume-dropzone');
+    var resumeFileInput = root.querySelector('#resume-file-input');
+    var browseResumeLink = root.querySelector('#browse-resume-link');
+    var resumeFileBar = root.querySelector('#resume-file-bar');
+    var resumeFilenameDisplay = root.querySelector('#resume-filename-display');
+    var resumeFilesizeDisplay = root.querySelector('#resume-filesize-display');
+    var resumeRemoveBtn = root.querySelector('#resume-remove-btn');
+    var resumeErrorAlert = root.querySelector('#resume-error-alert');
+    var resumeErrorText = root.querySelector('#resume-error-text');
+    var generateResumeBtn = root.querySelector('#generate-resume-btn');
+    var previewCandidateName = root.querySelector('#preview-candidate-name');
+    var previewDetectedRole = root.querySelector('#preview-detected-role');
+    var readyQuestionCount = root.querySelector('#ready-question-count');
+    var startResumeInterviewBtn = root.querySelector('#start-resume-interview-btn');
+    var changeResumeBtn = root.querySelector('#change-resume-btn');
+
+    // Active session elements
     var sessionView = root.querySelector('#session');
     var reportView = root.querySelector('#report');
     var qEl = root.querySelector('#q-text');
     var qMetaEl = root.querySelector('#q-meta');
     var qProgBar = root.querySelector('#q-prog > div');
+    var qTags = root.querySelector('#q-tags');
+    var qCatBadge = root.querySelector('#q-category-badge');
+    var qDiffBadge = root.querySelector('#q-difficulty-badge');
     var bigNum = root.querySelector('#big-num');
     var bigRing = root.querySelector('#big-ring');
+    var prevBtn = root.querySelector('#prev-q');
+    var skipBtn = root.querySelector('#skip-q');
     var nextBtn = root.querySelector('#next-q');
     var exitBtn = root.querySelector('#exit-session');
     var runAgainBtn = root.querySelector('#run-again');
@@ -589,8 +620,21 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var ansStatusEl = root.querySelector('#answer-status');
     var reportTitle = root.querySelector('#report-title');
     var reportSub = root.querySelector('#report-sub');
+    var metricOverallScore = root.querySelector('#metric-overall-score');
+    var metricOverallSub = root.querySelector('#metric-overall-sub');
+    var metricAnswerQuality = root.querySelector('#metric-answer-quality');
+    var metricQualitySub = root.querySelector('#metric-quality-sub');
+    var metricCompletionRate = root.querySelector('#metric-completion-rate');
+    var metricCompletionSub = root.querySelector('#metric-completion-sub');
+    var allSkippedBanner = root.querySelector('#all-skipped-banner');
+    var allSkippedMessage = root.querySelector('#all-skipped-message');
+    var reportSpeechMetrics = root.querySelector('#report-speech-metrics');
+    var suggestionsSideCard = root.querySelector('#suggestions-side-card');
+    var qaReviewContainer = root.querySelector('#qa-review-container');
+    var qaReviewList = root.querySelector('#qa-review-list');
 
     // ---- State ----
+    var activeMode = 'general'; // 'general' | 'resume'
     var currentRole = 'hr';
     var currentIndex = 0;
     var tickTimer = null;
@@ -602,13 +646,259 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var warningTimer = null;
     var penaltyTimer = null;
     var autoSkipTimer = null;
+    var autoSkipAdvanceTimer = null;
+    var questionEpoch = 0;
     var mediaRecorder = null;
     var audioChunks = [];
     var recStartTime = null;
     var currentQuestion = '';
-    var sessionQuestions = [];  // all 10 questions fetched at session start
+    var sessionQuestions = [];  // array of strings OR question objects {id, category, difficulty, question}
+    var selectedResumeFile = null;
+    var resumeGeneratedData = null;
 
-    // ---- Populate field cards ----
+    function getTotalQuestions() {
+        return sessionQuestions.length || MAX_QUESTIONS;
+    }
+
+    // ================================================================
+    // Step 1: Mode Switcher (General vs Resume-Based)
+    // ================================================================
+    function switchMode(mode) {
+        activeMode = mode;
+        if (mode === 'general') {
+            if (modeBtnGeneral) modeBtnGeneral.classList.add('active');
+            if (modeBtnResume) modeBtnResume.classList.remove('active');
+            if (fieldsList) fieldsList.style.display = 'grid';
+            if (resumePrepSection) resumePrepSection.style.display = 'none';
+        } else {
+            if (modeBtnResume) modeBtnResume.classList.add('active');
+            if (modeBtnGeneral) modeBtnGeneral.classList.remove('active');
+            if (fieldsList) fieldsList.style.display = 'none';
+            if (resumePrepSection) resumePrepSection.style.display = 'block';
+
+            if (resumeGeneratedData) {
+                showResumeState('preview');
+            } else {
+                showResumeState('upload');
+            }
+        }
+    }
+
+    if (modeBtnGeneral) {
+        modeBtnGeneral.addEventListener('click', function () {
+            switchMode('general');
+        });
+    }
+
+    if (modeBtnResume) {
+        modeBtnResume.addEventListener('click', function () {
+            switchMode('resume');
+        });
+    }
+
+    // ================================================================
+    // Step 2 & 3: Resume Upload & Drag-and-Drop Handling
+    // ================================================================
+    function showResumeState(state) {
+        if (resumeUploadCard) resumeUploadCard.style.display = (state === 'upload') ? 'block' : 'none';
+        if (resumeLoadingCard) resumeLoadingCard.style.display = (state === 'loading') ? 'block' : 'none';
+        if (resumePreviewCard) resumePreviewCard.style.display = (state === 'preview') ? 'block' : 'none';
+    }
+
+    function showResumeError(msg) {
+        if (!resumeErrorAlert || !resumeErrorText) return;
+        resumeErrorText.textContent = msg;
+        resumeErrorAlert.style.display = 'flex';
+    }
+
+    function hideResumeError() {
+        if (resumeErrorAlert) resumeErrorAlert.style.display = 'none';
+    }
+
+    function handleSelectedFile(file) {
+        hideResumeError();
+        if (!file) return;
+
+        var name = file.name || '';
+        var ext = name.split('.').pop().toLowerCase();
+        if (ext !== 'pdf' && ext !== 'docx') {
+            showResumeError('Invalid file type (.' + ext + '). Only PDF (.pdf) and Word documents (.docx) are supported.');
+            return;
+        }
+
+        var maxBytes = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxBytes) {
+            showResumeError('File size exceeds the 10MB limit. Please upload a smaller resume.');
+            return;
+        }
+
+        selectedResumeFile = file;
+
+        if (resumeFilenameDisplay) resumeFilenameDisplay.textContent = name;
+        if (resumeFilesizeDisplay) {
+            var kb = Math.round(file.size / 1024);
+            var sizeStr = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+            resumeFilesizeDisplay.textContent = sizeStr + ' · ' + ext.toUpperCase();
+        }
+
+        if (resumeDropzone) resumeDropzone.style.display = 'none';
+        if (resumeFileBar) resumeFileBar.style.display = 'flex';
+        if (generateResumeBtn) generateResumeBtn.disabled = false;
+    }
+
+    function resetResumeFile() {
+        selectedResumeFile = null;
+        if (resumeFileInput) resumeFileInput.value = '';
+        if (resumeDropzone) resumeDropzone.style.display = 'flex';
+        if (resumeFileBar) resumeFileBar.style.display = 'none';
+        if (generateResumeBtn) generateResumeBtn.disabled = true;
+        hideResumeError();
+    }
+
+    if (resumeDropzone) {
+        resumeDropzone.addEventListener('click', function () {
+            if (resumeFileInput) resumeFileInput.click();
+        });
+
+        resumeDropzone.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            resumeDropzone.classList.add('dragover');
+        });
+
+        resumeDropzone.addEventListener('dragenter', function (e) {
+            e.preventDefault();
+            resumeDropzone.classList.add('dragover');
+        });
+
+        resumeDropzone.addEventListener('dragleave', function () {
+            resumeDropzone.classList.remove('dragover');
+        });
+
+        resumeDropzone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            resumeDropzone.classList.remove('dragover');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleSelectedFile(e.dataTransfer.files[0]);
+            }
+        });
+    }
+
+    if (browseResumeLink) {
+        browseResumeLink.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (resumeFileInput) resumeFileInput.click();
+        });
+    }
+
+    if (resumeFileInput) {
+        resumeFileInput.addEventListener('change', function (e) {
+            if (e.target.files && e.target.files.length > 0) {
+                handleSelectedFile(e.target.files[0]);
+            }
+        });
+    }
+
+    if (resumeRemoveBtn) {
+        resumeRemoveBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            resetResumeFile();
+        });
+    }
+
+    // ================================================================
+    // Step 4 & 5: AI-Based Question Generation Call
+    // ================================================================
+    if (generateResumeBtn) {
+        generateResumeBtn.addEventListener('click', function () {
+            if (!selectedResumeFile) {
+                showResumeError('Please select a resume file first.');
+                return;
+            }
+
+            hideResumeError();
+            showResumeState('loading');
+
+            var fd = new FormData();
+            fd.append('resume', selectedResumeFile);
+
+            fetch('/generate-resume-interview', {
+                method: 'POST',
+                body: fd
+            })
+                .then(function (res) {
+                    return res.json().then(function (data) {
+                        return { status: res.status, ok: res.ok, data: data };
+                    });
+                })
+                .then(function (resObj) {
+                    if (!resObj.ok || !resObj.data || !resObj.data.questions) {
+                        var errMsg = (resObj.data && resObj.data.error) || 'Failed to generate interview questions. Please try again.';
+                        showResumeState('upload');
+                        showResumeError(errMsg);
+                        return;
+                    }
+
+                    resumeGeneratedData = resObj.data;
+                    renderResumePreview(resObj.data);
+                    showResumeState('preview');
+                })
+                .catch(function (err) {
+                    console.error('Resume question generation error:', err);
+                    showResumeState('upload');
+                    showResumeError('Network error connecting to the server. Please check your connection and try again.');
+                });
+        });
+    }
+
+    // ================================================================
+    // Step 6: Render Resume Ready Confirmation (Questions Hidden)
+    // ================================================================
+    function renderResumePreview(data) {
+        if (previewCandidateName) previewCandidateName.textContent = data.candidate_name || 'Candidate';
+        if (previewDetectedRole) previewDetectedRole.textContent = data.detected_role || 'Personalized Specialization';
+        if (readyQuestionCount) {
+            var qCount = (data && data.questions && data.questions.length) ? data.questions.length : MAX_QUESTIONS;
+            readyQuestionCount.textContent = String(qCount);
+        }
+    }
+
+    if (startResumeInterviewBtn) {
+        startResumeInterviewBtn.addEventListener('click', function () {
+            if (!resumeGeneratedData || !resumeGeneratedData.questions || resumeGeneratedData.questions.length === 0) {
+                alert('No questions generated. Please generate questions first.');
+                return;
+            }
+
+            questionEpoch++;
+            activeMode = 'resume';
+            currentRole = 'Resume: ' + (resumeGeneratedData.detected_role || 'Personalized');
+            currentIndex = 0;
+            results = [];
+            sessionQuestions = resumeGeneratedData.questions;
+            answered = false;
+            interviewStarted = true;
+
+            if (resumePrepSection) resumePrepSection.style.display = 'none';
+            if (fieldsList) fieldsList.style.display = 'none';
+            if (sessionView) sessionView.style.display = 'block';
+            if (reportView) reportView.style.display = 'none';
+
+            resetAnswerUI();
+            showCurrentQuestion();
+        });
+    }
+
+    if (changeResumeBtn) {
+        changeResumeBtn.addEventListener('click', function () {
+            resumeGeneratedData = null;
+            resetResumeFile();
+            showResumeState('upload');
+        });
+    }
+
+    // ================================================================
+    // Populate General Interview Cards (Existing Functionality Preserved)
+    // ================================================================
     if (fieldsList) {
         fieldsList.innerHTML = FIELDS.map(function (f) {
             return '<button class="field-card glass-strong" data-field="' + f.key + '">' +
@@ -620,19 +910,22 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         }).join('');
     }
 
-    // ---- Field card click → start session ----
+    // Field card click → start General Interview session
     if (fieldsList) {
         fieldsList.addEventListener('click', function (e) {
             var btn = e.target.closest('[data-field]');
             if (!btn) return;
+            questionEpoch++;
+            activeMode = 'general';
             currentRole = btn.dataset.field;
             currentIndex = 0;
             results = [];
             sessionQuestions = [];
             answered = false;
-            interviewStarted = false; // will set true after questions load
+            interviewStarted = false;
 
             fieldsList.style.display = 'none';
+            if (resumePrepSection) resumePrepSection.style.display = 'none';
             if (reportView) reportView.style.display = 'none';
             if (sessionView) sessionView.style.display = 'block';
 
@@ -640,9 +933,12 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             var label = fieldInfo ? fieldInfo.label : currentRole;
             if (qMetaEl) qMetaEl.textContent = label + ' — Loading questions…';
             if (qEl) qEl.textContent = '⏳ Generating questions…';
+            if (qTags) qTags.style.display = 'none';
+            if (prevBtn) prevBtn.style.display = 'none';
+            if (skipBtn) skipBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = true;
             if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
 
-            // Fetch ALL 10 questions in one API call
             var fd = new FormData();
             fd.append('role', currentRole);
             fetch('/start-session', { method: 'POST', body: fd })
@@ -664,9 +960,55 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         });
     }
 
-    // ---- Exit session ----
+    // ================================================================
+    // Session Controls & Navigation (Step 6 & 7)
+    // ================================================================
+    function advanceToNextOrReport() {
+        var total = getTotalQuestions();
+        currentIndex++;
+        if (currentIndex < total) {
+            resetAnswerUI();
+            showCurrentQuestion();
+        } else {
+            showFinalReport();
+        }
+    }
+
+    function skipCurrentQuestion() {
+        if (!interviewStarted || sessionQuestions.length === 0) return;
+
+        // Invalidate any in-flight recording/upload for this question so Whisper/Gemini are never called
+        questionEpoch++;
+        clearTimeout(autoSkipTimer);
+        clearTimeout(autoSkipAdvanceTimer);
+        clearInterval(tickTimer);
+        clearDelayTracking();
+        if (window.speechSynthesis) speechSynthesis.cancel();
+
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+        }
+        mediaRecorder = null;
+
+        var rawQ = sessionQuestions[currentIndex];
+        results[currentIndex] = {
+            question: currentQuestion || (typeof rawQ === 'object' && rawQ ? rawQ.question : String(rawQ || '')),
+            category: (typeof rawQ === 'object' && rawQ) ? rawQ.category : '',
+            difficulty: (typeof rawQ === 'object' && rawQ) ? rawQ.difficulty : '',
+            status: 'skipped',
+            skipped: true,
+            transcript: '',
+            duration: 0,
+            word_count: 0
+        };
+
+        answered = false;
+        advanceToNextOrReport();
+    }
+
     if (exitBtn) {
         exitBtn.addEventListener('click', function () {
+            questionEpoch++;
             stopAll();
             resetAnswerUI();
             currentIndex = 0;
@@ -674,101 +1016,172 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             sessionQuestions = [];
             if (sessionView) sessionView.style.display = 'none';
             if (reportView) reportView.style.display = 'none';
-            if (fieldsList) fieldsList.style.display = 'grid';
+
+            if (activeMode === 'resume') {
+                if (resumePrepSection) resumePrepSection.style.display = 'block';
+                if (resumeGeneratedData) {
+                    showResumeState('preview');
+                } else {
+                    showResumeState('upload');
+                }
+            } else {
+                if (fieldsList) fieldsList.style.display = 'grid';
+            }
         });
     }
 
-    // ---- Next question button ----
+    // Previous Question Navigation
+    if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+            questionEpoch++;
+            clearTimeout(autoSkipTimer);
+            clearTimeout(autoSkipAdvanceTimer);
+            clearInterval(tickTimer);
+            clearDelayTracking();
+            if (window.speechSynthesis) speechSynthesis.cancel();
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+            mediaRecorder = null;
+            if (currentIndex > 0) {
+                currentIndex--;
+                resetAnswerUI();
+                showCurrentQuestion();
+            }
+        });
+    }
+
+    // Skip Question Action
+    if (skipBtn) {
+        skipBtn.addEventListener('click', skipCurrentQuestion);
+    }
+
+    // Next Question Navigation
     if (nextBtn) {
         nextBtn.addEventListener('click', function () {
             if (!answered) {
-                // Edge case: user clicks next after auto-skip already moved them
                 return;
             }
+            questionEpoch++;
             clearTimeout(autoSkipTimer);
+            clearTimeout(autoSkipAdvanceTimer);
             answered = false;
-            currentIndex++;
-            if (currentIndex < MAX_QUESTIONS) {
-                resetAnswerUI();
-                showCurrentQuestion();
-            } else {
-                showFinalReport();
-            }
+            advanceToNextOrReport();
         });
     }
 
-    // ---- Run again ----
+    // Run Again Button
     if (runAgainBtn) {
         runAgainBtn.addEventListener('click', function () {
             if (reportView) reportView.style.display = 'none';
-            if (fieldsList) fieldsList.style.display = 'grid';
+            if (activeMode === 'resume') {
+                if (resumePrepSection) resumePrepSection.style.display = 'block';
+                showResumeState('upload');
+                resetResumeFile();
+                resumeGeneratedData = null;
+            } else {
+                if (fieldsList) fieldsList.style.display = 'grid';
+            }
         });
     }
 
-    // ---- Start recording answer ----
+    // ================================================================
+    // Speech Pipeline: Recording & Transcription (Whisper)
+    // ================================================================
     if (startAnsBtn) {
         startAnsBtn.addEventListener('click', function () {
-            if (!interviewStarted) { alert('Please select a field to start the interview.'); return; }
+            if (!interviewStarted) {
+                alert('Please start an interview first.');
+                return;
+            }
             if (mediaRecorder && mediaRecorder.state === 'recording') return;
 
-            // User responded within 15s — cancel auto-skip and freeze the ring
+            // Stop timer and cancel auto-skip
             clearTimeout(autoSkipTimer);
+            clearTimeout(autoSkipAdvanceTimer);
             clearInterval(tickTimer);
             clearDelayTracking();
             if (ansStatusEl) ansStatusEl.textContent = '🎙️ Press Stop when you finish your answer.';
 
+            var recEpoch = questionEpoch;
+            var recIndex = currentIndex;
+            var recQuestion = currentQuestion;
+            var recRawQ = sessionQuestions[recIndex];
+
             navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                // Guard if user skipped or exited while waiting for mic permission
+                if (!interviewStarted || recEpoch !== questionEpoch) {
+                    stream.getTracks().forEach(function (t) { t.stop(); });
+                    return;
+                }
+
                 mediaRecorder = new MediaRecorder(stream);
                 audioChunks = [];
                 recStartTime = Date.now();
 
-                mediaRecorder.ondataavailable = function (e) { audioChunks.push(e.data); };
+                mediaRecorder.ondataavailable = function (e) {
+                    audioChunks.push(e.data);
+                };
 
                 mediaRecorder.onstop = function () {
-                    // Guard: ignore if session was exited/stopped
-                    if (!interviewStarted) {
-                        stream.getTracks().forEach(function (t) { t.stop(); });
+                    stream.getTracks().forEach(function (t) { t.stop(); });
+                    if (stopAnsBtn) stopAnsBtn.style.display = 'none';
+                    if (startAnsBtn) startAnsBtn.style.display = 'inline-flex';
+
+                    // If question was skipped or session exited, discard recording (do NOT send to Whisper)
+                    if (!interviewStarted || recEpoch !== questionEpoch) {
                         return;
                     }
+
                     var duration = (Date.now() - recStartTime) / 1000;
                     var blob = new Blob(audioChunks, { type: 'audio/wav' });
                     var fd = new FormData();
                     fd.append('audio', blob, 'recording.wav');
                     fd.append('duration', duration);
-                    fd.append('mode', 'interview'); // fast path — Whisper only
+                    fd.append('mode', 'interview'); // Fast path — Whisper only
 
                     if (ansStatusEl) ansStatusEl.textContent = '⏳ Transcribing…';
 
                     fetch('/upload', { method: 'POST', body: fd })
                         .then(function (res) { return res.json(); })
                         .then(function (data) {
-                            if (!interviewStarted) return; // session ended while uploading
-                            // Store transcript for batch analysis later
-                            results.push({
-                                question: currentQuestion,
+                            if (!interviewStarted || recEpoch !== questionEpoch) return;
+                            var cat = (typeof recRawQ === 'object' && recRawQ) ? recRawQ.category : '';
+                            var diff = (typeof recRawQ === 'object' && recRawQ) ? recRawQ.difficulty : '';
+
+                            results[recIndex] = {
+                                question: recQuestion,
+                                category: cat,
+                                difficulty: diff,
+                                status: 'answered',
+                                skipped: false,
                                 transcript: data.transcript || '',
                                 duration: duration,
                                 word_count: data.word_count || 0
-                            });
+                            };
                             answered = true;
                             delayPenalty = 0;
                             if (nextBtn) nextBtn.disabled = false;
                             if (ansStatusEl) ansStatusEl.textContent = '✅ Answer recorded (' + (data.word_count || 0) + ' words)';
-                            if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
+                            if (startAnsBtn) { startAnsBtn.disabled = false; startAnsBtn.style.opacity = '1'; }
                         })
                         .catch(function (err) {
-                            if (!interviewStarted) return;
-                            // Still store the attempt so interview can proceed
-                            results.push({ question: currentQuestion, transcript: '', duration: duration, word_count: 0 });
+                            if (!interviewStarted || recEpoch !== questionEpoch) return;
+                            results[recIndex] = {
+                                question: recQuestion,
+                                category: (typeof recRawQ === 'object' && recRawQ) ? recRawQ.category : '',
+                                difficulty: (typeof recRawQ === 'object' && recRawQ) ? recRawQ.difficulty : '',
+                                status: 'answered',
+                                skipped: false,
+                                transcript: '',
+                                duration: duration,
+                                word_count: 0
+                            };
                             answered = true;
                             if (nextBtn) nextBtn.disabled = false;
                             if (ansStatusEl) ansStatusEl.textContent = '⚠️ Transcription failed, answer saved';
-                            if (startAnsBtn) { startAnsBtn.disabled = true; startAnsBtn.style.opacity = '0.4'; }
+                            if (startAnsBtn) { startAnsBtn.disabled = false; startAnsBtn.style.opacity = '1'; }
                         });
-
-                    stream.getTracks().forEach(function (t) { t.stop(); });
-                    if (stopAnsBtn) stopAnsBtn.style.display = 'none';
-                    if (startAnsBtn) startAnsBtn.style.display = 'inline-flex';
                 };
 
                 mediaRecorder.start();
@@ -776,43 +1189,111 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                 if (stopAnsBtn) stopAnsBtn.style.display = 'inline-flex';
                 if (ansStatusEl) ansStatusEl.textContent = '🎙️ Recording…';
 
-            }).catch(function () { alert('Microphone access denied'); });
+            }).catch(function () {
+                alert('Microphone access denied. Please allow microphone access to record your answers.');
+            });
         });
     }
 
-    // ---- Stop recording answer ----
     if (stopAnsBtn) {
         stopAnsBtn.addEventListener('click', function () {
             clearTimeout(autoSkipTimer);
-            if (!mediaRecorder || mediaRecorder.state !== 'recording') { alert('No active recording'); return; }
+            clearTimeout(autoSkipAdvanceTimer);
+            if (!mediaRecorder || mediaRecorder.state !== 'recording') {
+                alert('No active recording');
+                return;
+            }
             mediaRecorder.stop();
             if (ansStatusEl) ansStatusEl.textContent = '⏳ Processing…';
         });
     }
 
-    // ---- Helpers ----
+    // ================================================================
+    // Helper Functions
+    // ================================================================
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
 
     function showCurrentQuestion() {
-        // Read from pre-fetched question list — NO API call
-        currentQuestion = sessionQuestions[currentIndex] || '—';
+        var total = getTotalQuestions();
+        var rawQ = sessionQuestions[currentIndex];
+        var qText = '';
+        var qCat = '';
+        var qDiff = '';
+
+        if (typeof rawQ === 'object' && rawQ !== null) {
+            qText = rawQ.question || '';
+            qCat = rawQ.category || '';
+            qDiff = rawQ.difficulty || '';
+        } else {
+            qText = String(rawQ || '—');
+        }
+
+        currentQuestion = qText;
         if (qEl) qEl.textContent = currentQuestion;
 
-        var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
-        var label = fieldInfo ? fieldInfo.label : currentRole;
-        if (qMetaEl) qMetaEl.textContent = label + ' · Question ' + (currentIndex + 1) + ' / ' + MAX_QUESTIONS;
-        if (qProgBar) qProgBar.style.width = (currentIndex / MAX_QUESTIONS * 100) + '%';
+        var label = currentRole;
+        if (activeMode === 'general') {
+            var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
+            label = fieldInfo ? fieldInfo.label : currentRole;
+        }
 
-        // TTS fires concurrently (fire-and-forget)
-        speakQuestion(currentQuestion);
+        if (qMetaEl) qMetaEl.textContent = label + ' · Question ' + (currentIndex + 1) + ' / ' + total;
+        if (qProgBar) qProgBar.style.width = ((currentIndex) / total * 100) + '%';
 
-        // Start countdown + auto-skip IMMEDIATELY
-        if (ansStatusEl) ansStatusEl.textContent = '🔊 Listening… press Start Answer within 15s';
-        startTick();
-        startAutoSkip();
+        // Display category & difficulty badges if in resume mode
+        if (qTags && qCatBadge && qDiffBadge) {
+            if (qCat && qDiff) {
+                qTags.style.display = 'flex';
+                qCatBadge.textContent = qCat;
+                qCatBadge.className = 'badge-cat badge-cat-' + qCat.toLowerCase();
+                qDiffBadge.textContent = qDiff;
+                qDiffBadge.className = 'badge-diff badge-diff-' + qDiff.toLowerCase();
+            } else {
+                qTags.style.display = 'none';
+            }
+        }
+
+        // Show/hide previous button
+        if (prevBtn) {
+            prevBtn.style.display = currentIndex > 0 ? 'inline-flex' : 'none';
+        }
+        if (skipBtn) {
+            skipBtn.disabled = false;
+        }
+
+        // If user already answered or skipped this question earlier
+        var existingAnswer = results[currentIndex];
+        if (existingAnswer && !existingAnswer.skipped && (existingAnswer.status === 'answered' || existingAnswer.transcript)) {
+            answered = true;
+            if (nextBtn) nextBtn.disabled = false;
+            if (ansStatusEl) {
+                ansStatusEl.textContent = '✅ Answer recorded (' + (existingAnswer.word_count || 0) + ' words). Press Start Answer to re-record, or Skip Question to skip.';
+            }
+            if (bigNum) bigNum.textContent = '00';
+            if (bigRing) bigRing.setAttribute('stroke-dashoffset', String(RC));
+        } else if (existingAnswer && existingAnswer.skipped) {
+            answered = false;
+            if (nextBtn) nextBtn.disabled = true;
+            if (ansStatusEl) {
+                ansStatusEl.textContent = '⏭ Question marked as skipped. Press Start Answer to answer it, or Skip Question to continue.';
+            }
+            if (bigNum) bigNum.textContent = '00';
+            if (bigRing) bigRing.setAttribute('stroke-dashoffset', String(RC));
+        } else {
+            speakQuestion(currentQuestion);
+            if (ansStatusEl) ansStatusEl.textContent = '🔊 Listening… press Start Answer within 15s';
+            startTick();
+            startAutoSkip();
+        }
     }
 
     function speakQuestion(text) {
-        // Fire-and-forget: TTS plays in background, timer is independent
         if (!window.speechSynthesis) return;
         speechSynthesis.cancel();
         var utt = new SpeechSynthesisUtterance(text);
@@ -825,7 +1306,12 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         updateRing();
         tickTimer = setInterval(function () {
             timeLeft--;
-            if (timeLeft <= 0) { timeLeft = 0; updateRing(); clearInterval(tickTimer); return; }
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                updateRing();
+                clearInterval(tickTimer);
+                return;
+            }
             updateRing();
         }, 1000);
     }
@@ -836,11 +1322,10 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     }
 
     function startDelayTracking() {
-        // kept for compatibility — penalty no longer shown as alert
         clearDelayTracking();
         delayPenalty = 0;
         penaltyTimer = setTimeout(function () {
-            delayPenalty = 2; // silently deduct, no alert
+            delayPenalty = 2;
         }, 8000);
     }
 
@@ -851,21 +1336,30 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
 
     function startAutoSkip() {
         clearTimeout(autoSkipTimer);
+        clearTimeout(autoSkipAdvanceTimer);
+        var autoEpoch = questionEpoch;
         autoSkipTimer = setTimeout(function () {
-            if (interviewStarted && !answered &&
+            if (interviewStarted && !answered && autoEpoch === questionEpoch &&
                 (!mediaRecorder || mediaRecorder.state !== 'recording')) {
-                // Show non-intrusive message instead of alert
-                if (ansStatusEl) ansStatusEl.textContent = '⏭ No answer detected — moving to next question…';
-                results.push({ question: currentQuestion, transcript: '', duration: 0, word_count: 0 });
-                setTimeout(function () {
-                    currentIndex++;
-                    if (currentIndex < MAX_QUESTIONS) {
-                        resetAnswerUI();
-                        showCurrentQuestion();
-                    } else {
-                        showFinalReport();
-                    }
-                }, 1500); // brief pause so user reads the message
+                if (ansStatusEl) ansStatusEl.textContent = '⏭ No answer detected — skipping to next question…';
+                var rawQ = sessionQuestions[currentIndex];
+                if (!results[currentIndex]) {
+                    results[currentIndex] = {
+                        question: currentQuestion,
+                        category: (typeof rawQ === 'object' && rawQ) ? rawQ.category : '',
+                        difficulty: (typeof rawQ === 'object' && rawQ) ? rawQ.difficulty : '',
+                        status: 'skipped',
+                        skipped: true,
+                        transcript: '',
+                        duration: 0,
+                        word_count: 0
+                    };
+                }
+                autoSkipAdvanceTimer = setTimeout(function () {
+                    if (!interviewStarted || autoEpoch !== questionEpoch) return;
+                    questionEpoch++;
+                    advanceToNextOrReport();
+                }, 1500);
             }
         }, 15000);
     }
@@ -873,7 +1367,12 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     function resetAnswerUI() {
         answered = false;
         if (nextBtn) nextBtn.disabled = true;
-        if (startAnsBtn) { startAnsBtn.disabled = false; startAnsBtn.style.opacity = '1'; startAnsBtn.style.display = 'inline-flex'; }
+        if (skipBtn) skipBtn.disabled = !interviewStarted;
+        if (startAnsBtn) {
+            startAnsBtn.disabled = false;
+            startAnsBtn.style.opacity = '1';
+            startAnsBtn.style.display = 'inline-flex';
+        }
         if (stopAnsBtn) stopAnsBtn.style.display = 'none';
         if (ansStatusEl) ansStatusEl.textContent = '';
     }
@@ -881,29 +1380,89 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     function stopAll() {
         clearInterval(tickTimer);
         clearTimeout(autoSkipTimer);
+        clearTimeout(autoSkipAdvanceTimer);
         clearDelayTracking();
         if (window.speechSynthesis) speechSynthesis.cancel();
         if (mediaRecorder && mediaRecorder.state === 'recording') {
             mediaRecorder.stop();
         }
-        mediaRecorder = null; // prevent stale onstop from firing into new session
+        mediaRecorder = null;
         interviewStarted = false;
-        // Reset timer display
         timeLeft = QT;
         updateRing();
     }
 
+    // ================================================================
+    // Step 8: Interview Results & Detailed Q&A Breakdown
+    // ================================================================
     function showFinalReport() {
+        questionEpoch++;
         stopAll();
         if (sessionView) sessionView.style.display = 'none';
         if (reportView) reportView.style.display = 'grid';
 
-        var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
-        var label = fieldInfo ? fieldInfo.label : currentRole;
-        if (reportTitle) reportTitle.textContent = '⏳ Generating AI Report…';
-        if (reportSub) reportSub.textContent = 'Analysing ' + results.length + ' answers for ' + label + '…';
+        var label = currentRole;
+        if (activeMode === 'general') {
+            var fieldInfo = FIELDS.find(function (f) { return f.key === currentRole; });
+            label = fieldInfo ? fieldInfo.label : currentRole;
+        }
 
-        // Show loading placeholders in score circles
+        if (reportTitle) reportTitle.textContent = '⏳ Generating AI Report…';
+        if (reportSub) reportSub.textContent = 'Analysing answers for ' + label + '…';
+
+        // Consolidate answers for all questions
+        var sanitizedAnswers = [];
+        for (var i = 0; i < sessionQuestions.length; i++) {
+            var rawQ = sessionQuestions[i];
+            var qText = typeof rawQ === 'object' ? rawQ.question : String(rawQ);
+            var existing = results[i];
+            if (existing) {
+                var isSkipped = Boolean(existing.skipped || existing.status === 'skipped');
+                sanitizedAnswers.push({
+                    question: existing.question || qText,
+                    category: existing.category || ((typeof rawQ === 'object' && rawQ) ? rawQ.category : ''),
+                    difficulty: existing.difficulty || ((typeof rawQ === 'object' && rawQ) ? rawQ.difficulty : ''),
+                    status: isSkipped ? 'skipped' : 'answered',
+                    skipped: isSkipped,
+                    transcript: isSkipped ? '' : (existing.transcript || ''),
+                    duration: isSkipped ? 0 : (existing.duration || 0),
+                    word_count: isSkipped ? 0 : (existing.word_count || 0)
+                });
+            } else {
+                sanitizedAnswers.push({
+                    question: qText,
+                    category: (typeof rawQ === 'object' && rawQ) ? rawQ.category : '',
+                    difficulty: (typeof rawQ === 'object' && rawQ) ? rawQ.difficulty : '',
+                    status: 'skipped',
+                    skipped: true,
+                    transcript: '',
+                    duration: 0,
+                    word_count: 0
+                });
+            }
+        }
+        results = sanitizedAnswers;
+
+        var totalQ = results.length;
+        var answeredCount = results.filter(function (r) { return !r.skipped; }).length;
+        var skippedCount = totalQ - answeredCount;
+        var completionPct = totalQ > 0 ? Math.round((answeredCount / totalQ) * 1000) / 10 : 0;
+
+        // Pre-populate completion metrics while AI analysis runs
+        if (metricOverallScore) metricOverallScore.textContent = '…';
+        if (metricOverallSub) metricOverallSub.textContent = 'Calculating…';
+        if (metricAnswerQuality) metricAnswerQuality.textContent = answeredCount === 0 ? 'N/A' : '…';
+        if (metricQualitySub) metricQualitySub.textContent = answeredCount === 0 ? 'No answered questions' : 'Across ' + answeredCount + ' answered';
+        if (metricCompletionRate) metricCompletionRate.textContent = completionPct + '%';
+        if (metricCompletionSub) metricCompletionSub.textContent = answeredCount + ' answered · ' + skippedCount + ' skipped';
+        if (allSkippedBanner) allSkippedBanner.style.display = 'none';
+        if (reportSpeechMetrics) reportSpeechMetrics.style.display = answeredCount === 0 ? 'none' : 'block';
+        if (suggestionsSideCard) suggestionsSideCard.style.display = 'none';
+
+        // Render Q&A Breakdown
+        renderQABreakdown();
+
+        // Placeholders in score circles
         var scoreEls = reportView ? reportView.querySelectorAll('[data-score]') : [];
         scoreEls.forEach(function (el) {
             el.innerHTML = makeScoreCircle(0, el.dataset.label, 'purple', +el.dataset.size || 100);
@@ -918,25 +1477,30 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             if (span) span.textContent = '0%';
         });
 
-        // Clear strengths/weaknesses cards while loading
+        // Clear strengths/weaknesses while loading
         var strengthsCard = reportView ? reportView.querySelector('.side-card.s ul') : null;
         if (strengthsCard) strengthsCard.innerHTML = '<li style="opacity:0.5">Analysing…</li>';
         var weakCard = reportView ? reportView.querySelector('.side-card.w ul') : null;
         if (weakCard) weakCard.innerHTML = '<li style="opacity:0.5">Analysing…</li>';
 
-        // Build payload for batch analysis
+        // Send all Q&A entries (with skipped status metadata) to /final-analysis
         var payload = {
-            role: currentRole,
+            role: label,
             answers: results.map(function (r) {
+                var isSkipped = Boolean(r.skipped || r.status === 'skipped');
                 return {
                     question: r.question || '',
-                    transcript: r.transcript || '',
-                    duration: r.duration || 0
+                    category: r.category || '',
+                    difficulty: r.difficulty || '',
+                    status: isSkipped ? 'skipped' : 'answered',
+                    skipped: isSkipped,
+                    transcript: isSkipped ? '' : (r.transcript || ''),
+                    duration: isSkipped ? 0 : (r.duration || 0),
+                    word_count: isSkipped ? 0 : (r.word_count || 0)
                 };
             })
         };
 
-        // ONE Gemini call for the entire interview
         fetch('/final-analysis', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -946,63 +1510,194 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
             .then(function (data) { renderReport(data, label); })
             .catch(function (err) {
                 console.error('final-analysis error:', err);
-                // Render fallback report
-                renderReport({
-                    overall_score: 50, confidence: 50, fluency: 50,
-                    pace: 50, communication: 50, structure: 50, technical_depth: 50,
-                    strengths: ['Completed the interview', 'Attempted all questions', 'Showed up and tried'],
-                    weaknesses: ['Report generation failed', 'Try again for detailed feedback', 'Keep practicing'],
-                    suggestions: ['Practice aloud regularly', 'Use the STAR method', 'Record and review answers'],
-                    summary: 'Could not generate AI report. Please try again.'
-                }, label);
+                if (answeredCount === 0) {
+                    renderReport({
+                        all_skipped: true,
+                        total_questions: totalQ,
+                        answered_count: 0,
+                        skipped_count: skippedCount,
+                        completion_rate: 0,
+                        answer_quality_score: null,
+                        overall_score: 0,
+                        strengths: [],
+                        weaknesses: ['All ' + totalQ + ' questions were skipped — no spoken answers were available to evaluate.'],
+                        suggestions: ['Attempt at least a few questions in your next session to receive an Answer Quality Score.'],
+                        summary: 'All questions were skipped. An Answer Quality Score cannot be calculated without answered questions.'
+                    }, label);
+                } else {
+                    var fallbackQuality = 50;
+                    var fallbackOverall = Math.round(fallbackQuality * (answeredCount / (totalQ || 1)));
+                    renderReport({
+                        all_skipped: false,
+                        total_questions: totalQ,
+                        answered_count: answeredCount,
+                        skipped_count: skippedCount,
+                        completion_rate: completionPct,
+                        answer_quality_score: fallbackQuality,
+                        overall_score: fallbackOverall,
+                        confidence: 50, fluency: 50, pace: 50,
+                        communication: 50, structure: 50, technical_depth: 50,
+                        strengths: ['Completed the interview', 'Answered ' + answeredCount + ' of ' + totalQ + ' questions', 'Showed up and tried'],
+                        weaknesses: ['Report generation failed', 'Try again for detailed feedback', 'Keep practicing'],
+                        suggestions: ['Practice aloud regularly', 'Use the STAR method', 'Record and review answers'],
+                        summary: 'Could not generate AI report. Showing completion metrics.'
+                    }, label);
+                }
             });
     }
 
+    function renderQABreakdown() {
+        if (!qaReviewContainer || !qaReviewList) return;
+        qaReviewContainer.style.display = 'block';
+
+        qaReviewList.innerHTML = results.map(function (r, idx) {
+            var isSkipped = Boolean(r.skipped || r.status === 'skipped');
+            var catBadge = r.category ? '<span class="badge-cat badge-cat-' + escapeHtml(r.category.toLowerCase()) + '">' + escapeHtml(r.category) + '</span>' : '';
+            var diffBadge = r.difficulty ? '<span class="badge-diff badge-diff-' + escapeHtml(r.difficulty.toLowerCase()) + '">' + escapeHtml(r.difficulty) + '</span>' : '';
+            var statusBadge = isSkipped
+                ? '<span class="badge-status-skipped">Skipped</span>'
+                : '<span class="badge-status-answered">Answered</span>';
+            var metricsPill = isSkipped
+                ? '<span class="qa-metrics-pill">Not evaluated</span>'
+                : '<span class="qa-metrics-pill">⏱ ' + Math.round(r.duration || 0) + 's · ' + (r.word_count || 0) + ' words</span>';
+            var answerHtml = isSkipped
+                ? '<div class="qa-card-answer"><strong>Status:</strong> Skipped — Question was skipped and excluded from Answer Quality scoring.</div>'
+                : '<div class="qa-card-answer"><strong>Your Answer:</strong> ' +
+                  (r.transcript && r.transcript.trim() ? escapeHtml(r.transcript) : '<em style="color:var(--muted)">(No speech response recorded)</em>') +
+                  '</div>';
+
+            return '<div class="qa-card-item' + (isSkipped ? ' is-skipped' : '') + '">' +
+                '<div class="qa-card-header">' +
+                    '<span style="font-weight:700;font-size:13px;color:#7DD3FC">Question ' + (idx + 1) + '</span>' +
+                    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+                        statusBadge + catBadge + diffBadge + metricsPill +
+                    '</div>' +
+                '</div>' +
+                '<div class="qa-card-q">' + escapeHtml(r.question || '—') + '</div>' +
+                answerHtml +
+            '</div>';
+        }).join('');
+    }
+
     function renderReport(data, label) {
+        var totalQ = data.total_questions != null ? data.total_questions : results.length;
+        var answeredCount = data.answered_count != null
+            ? data.answered_count
+            : results.filter(function (r) { return !r.skipped; }).length;
+        var skippedCount = data.skipped_count != null
+            ? data.skipped_count
+            : (totalQ - answeredCount);
+        var completionRate = data.completion_rate != null
+            ? data.completion_rate
+            : (totalQ > 0 ? Math.round((answeredCount / totalQ) * 1000) / 10 : 0);
+        var allSkipped = Boolean(data.all_skipped || answeredCount === 0);
+
         if (reportTitle) reportTitle.textContent = 'Final Report — ' + label;
-        if (reportSub) reportSub.textContent = 'Across ' + results.length + ' question' + (results.length !== 1 ? 's' : '') + (data.summary ? ' · ' + data.summary : '');
+        if (reportSub) {
+            reportSub.textContent = answeredCount + ' of ' + totalQ + ' answered · ' +
+                skippedCount + ' skipped · ' + completionRate + '% completion' +
+                (data.summary ? ' · ' + data.summary : '');
+        }
 
-        var overall = data.overall_score || 0;
-        var conf = data.confidence || 0;
-        var clarity = data.fluency || 0;
+        // Update Evaluation Summary cards (Overall Score, Answer Quality, Completion Rate)
+        var overallScore = allSkipped ? 0 : (data.overall_score != null ? data.overall_score : 0);
+        var answerQuality = (!allSkipped && data.answer_quality_score != null)
+            ? data.answer_quality_score
+            : null;
 
-        // Update score circles
-        var scoreEls = reportView ? reportView.querySelectorAll('[data-score]') : [];
-        var vals = [overall, conf, clarity];
-        var colors = ['purple', 'cyan', 'blue'];
-        scoreEls.forEach(function (el, i) {
-            el.innerHTML = makeScoreCircle(vals[i] || 0, el.dataset.label, colors[i] || 'purple', +el.dataset.size || 100);
-        });
+        if (metricOverallScore) {
+            metricOverallScore.textContent = overallScore + ' / 100';
+        }
+        if (metricOverallSub) {
+            metricOverallSub.textContent = allSkipped
+                ? '0 answered questions'
+                : 'Quality (' + (answerQuality != null ? answerQuality : overallScore) + ') × ' + completionRate + '% completion';
+        }
+        if (metricAnswerQuality) {
+            metricAnswerQuality.textContent = (allSkipped || answerQuality == null) ? 'N/A' : (answerQuality + ' / 100');
+        }
+        if (metricQualitySub) {
+            metricQualitySub.textContent = allSkipped
+                ? 'Not calculated (all skipped)'
+                : 'Across ' + answeredCount + ' answered question' + (answeredCount !== 1 ? 's' : '');
+        }
+        if (metricCompletionRate) {
+            metricCompletionRate.textContent = completionRate + '%';
+        }
+        if (metricCompletionSub) {
+            metricCompletionSub.textContent = answeredCount + ' answered · ' + skippedCount + ' skipped';
+        }
 
-        // Update bar values (Communication, Structure, Technical depth)
-        var barVals = [
-            Math.max(0, Math.min(100, data.communication != null ? data.communication : 50)),
-            Math.max(0, Math.min(100, data.structure != null ? data.structure : 50)),
-            Math.max(0, Math.min(100, data.technical_depth != null ? data.technical_depth : 50))
-        ];
+        // Handle all-skipped message vs speech metrics
+        if (allSkipped) {
+            if (allSkippedBanner) allSkippedBanner.style.display = 'flex';
+            if (allSkippedMessage) {
+                allSkippedMessage.textContent = data.summary ||
+                    'All questions were skipped. An Answer Quality Score cannot be calculated without at least one answered question.';
+            }
+            if (reportSpeechMetrics) reportSpeechMetrics.style.display = 'none';
+        } else {
+            if (allSkippedBanner) allSkippedBanner.style.display = 'none';
+            if (reportSpeechMetrics) reportSpeechMetrics.style.display = 'block';
 
-        var bars = reportView ? reportView.querySelectorAll('.bar') : [];
-        bars.forEach(function (bar, i) {
-            var fill = bar.querySelector('.bar-fill');
-            var span = bar.querySelector('.bar-label span:last-child');
-            if (fill && barVals[i] !== undefined) fill.style.width = barVals[i] + '%';
-            if (span && barVals[i] !== undefined) span.textContent = barVals[i] + '%';
-        });
+            var conf = data.confidence || 0;
+            var clarity = data.fluency || 0;
+
+            // Update score circles (Overall Interview Score, Confidence, Clarity)
+            var scoreEls = reportView ? reportView.querySelectorAll('[data-score]') : [];
+            var vals = [overallScore, conf, clarity];
+            var colors = ['purple', 'cyan', 'blue'];
+            scoreEls.forEach(function (el, i) {
+                el.innerHTML = makeScoreCircle(vals[i] || 0, el.dataset.label, colors[i] || 'purple', +el.dataset.size || 100);
+            });
+
+            // Update bar values (Communication, Structure, Technical depth)
+            var barVals = [
+                Math.max(0, Math.min(100, data.communication != null ? data.communication : 50)),
+                Math.max(0, Math.min(100, data.structure != null ? data.structure : 50)),
+                Math.max(0, Math.min(100, data.technical_depth != null ? data.technical_depth : 50))
+            ];
+
+            var bars = reportView ? reportView.querySelectorAll('.bar') : [];
+            bars.forEach(function (bar, i) {
+                var fill = bar.querySelector('.bar-fill');
+                var span = bar.querySelector('.bar-label span:last-child');
+                if (fill && barVals[i] !== undefined) fill.style.width = barVals[i] + '%';
+                if (span && barVals[i] !== undefined) span.textContent = barVals[i] + '%';
+            });
+        }
 
         // Update Strengths side card
         var strengthsCard = reportView ? reportView.querySelector('.side-card.s ul') : null;
-        if (strengthsCard && data.strengths && data.strengths.length) {
-            strengthsCard.innerHTML = data.strengths.map(function (s) {
-                return '<li>• ' + s + '</li>';
-            }).join('');
+        if (strengthsCard) {
+            if (data.strengths && data.strengths.length) {
+                strengthsCard.innerHTML = data.strengths.map(function (s) {
+                    return '<li>• ' + escapeHtml(s) + '</li>';
+                }).join('');
+            } else {
+                strengthsCard.innerHTML = '<li class="muted">• No answered responses available to highlight strengths yet.</li>';
+            }
         }
 
         // Update Weaknesses / Improve side card
         var weakCard = reportView ? reportView.querySelector('.side-card.w ul') : null;
         if (weakCard && data.weaknesses && data.weaknesses.length) {
             weakCard.innerHTML = data.weaknesses.map(function (w) {
-                return '<li>• ' + w + '</li>';
+                return '<li>• ' + escapeHtml(w) + '</li>';
             }).join('');
+        }
+
+        // Update Suggestions / Recommendations side card
+        if (suggestionsSideCard) {
+            var suggList = suggestionsSideCard.querySelector('ul');
+            if (suggList && data.suggestions && data.suggestions.length) {
+                suggestionsSideCard.style.display = 'block';
+                suggList.innerHTML = data.suggestions.map(function (s) {
+                    return '<li>• ' + escapeHtml(s) + '</li>';
+                }).join('');
+            } else {
+                suggestionsSideCard.style.display = 'none';
+            }
         }
     }
 
