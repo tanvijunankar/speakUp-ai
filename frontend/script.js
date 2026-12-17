@@ -630,6 +630,9 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var allSkippedMessage = root.querySelector('#all-skipped-message');
     var reportSpeechMetrics = root.querySelector('#report-speech-metrics');
     var suggestionsSideCard = root.querySelector('#suggestions-side-card');
+    var downloadPdfBtn = root.querySelector('#download-pdf-btn');
+    var downloadPdfLabel = root.querySelector('#download-pdf-label');
+    var pdfDownloadStatus = root.querySelector('#pdf-download-status');
     var qaReviewContainer = root.querySelector('#qa-review-container');
     var qaReviewList = root.querySelector('#qa-review-list');
 
@@ -655,6 +658,7 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
     var sessionQuestions = [];  // array of strings OR question objects {id, category, difficulty, question}
     var selectedResumeFile = null;
     var resumeGeneratedData = null;
+    var lastReportSnapshot = null;
 
     function getTotalQuestions() {
         return sessionQuestions.length || MAX_QUESTIONS;
@@ -1157,7 +1161,9 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                                 skipped: false,
                                 transcript: data.transcript || '',
                                 duration: duration,
-                                word_count: data.word_count || 0
+                                word_count: data.word_count || 0,
+                                wpm: data.wpm != null ? data.wpm : null,
+                                filler_count: data.filler_count != null ? data.filler_count : null
                             };
                             answered = true;
                             delayPenalty = 0;
@@ -1426,7 +1432,9 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                     skipped: isSkipped,
                     transcript: isSkipped ? '' : (existing.transcript || ''),
                     duration: isSkipped ? 0 : (existing.duration || 0),
-                    word_count: isSkipped ? 0 : (existing.word_count || 0)
+                    word_count: isSkipped ? 0 : (existing.word_count || 0),
+                    wpm: isSkipped ? null : (existing.wpm != null ? existing.wpm : null),
+                    filler_count: isSkipped ? null : (existing.filler_count != null ? existing.filler_count : null)
                 });
             } else {
                 sanitizedAnswers.push({
@@ -1458,6 +1466,14 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         if (allSkippedBanner) allSkippedBanner.style.display = 'none';
         if (reportSpeechMetrics) reportSpeechMetrics.style.display = answeredCount === 0 ? 'none' : 'block';
         if (suggestionsSideCard) suggestionsSideCard.style.display = 'none';
+        lastReportSnapshot = null;
+        if (downloadPdfBtn) downloadPdfBtn.disabled = true;
+        if (downloadPdfLabel) downloadPdfLabel.textContent = 'Download Interview Report (PDF)';
+        if (pdfDownloadStatus) {
+            pdfDownloadStatus.style.display = 'none';
+            pdfDownloadStatus.className = 'pdf-download-status';
+            pdfDownloadStatus.textContent = '';
+        }
 
         // Render Q&A Breakdown
         renderQABreakdown();
@@ -1483,12 +1499,19 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
         var weakCard = reportView ? reportView.querySelector('.side-card.w ul') : null;
         if (weakCard) weakCard.innerHTML = '<li style="opacity:0.5">Analysing…</li>';
 
+        var interviewTypeLabel = activeMode === 'resume' ? 'Resume-Based Interview' : 'General Interview';
+        var candidateName = (activeMode === 'resume' && resumeGeneratedData && resumeGeneratedData.candidate_name)
+            ? resumeGeneratedData.candidate_name
+            : '';
+
         // Send all Q&A entries (with skipped status metadata) to /final-analysis
         var payload = {
             role: label,
+            interview_type: interviewTypeLabel,
+            candidate_name: candidateName,
             answers: results.map(function (r) {
                 var isSkipped = Boolean(r.skipped || r.status === 'skipped');
-                return {
+                var entry = {
                     question: r.question || '',
                     category: r.category || '',
                     difficulty: r.difficulty || '',
@@ -1498,6 +1521,9 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                     duration: isSkipped ? 0 : (r.duration || 0),
                     word_count: isSkipped ? 0 : (r.word_count || 0)
                 };
+                if (!isSkipped && r.wpm != null) entry.wpm = r.wpm;
+                if (!isSkipped && r.filler_count != null) entry.filler_count = r.filler_count;
+                return entry;
             })
         };
 
@@ -1699,6 +1725,119 @@ if (yrEl) yrEl.textContent = new Date().getFullYear();
                 suggestionsSideCard.style.display = 'none';
             }
         }
+
+        // Store snapshot for PDF download and enable Download button
+        var interviewTypeLabel = data.interview_type || (activeMode === 'resume' ? 'Resume-Based Interview' : 'General Interview');
+        var candidateName = data.candidate_name || ((activeMode === 'resume' && resumeGeneratedData && resumeGeneratedData.candidate_name) ? resumeGeneratedData.candidate_name : '');
+        lastReportSnapshot = {
+            report_id: data.report_id || '',
+            completed_at: data.completed_at || '',
+            interview_type: interviewTypeLabel,
+            role: data.role || label,
+            candidate_name: candidateName,
+            all_skipped: allSkipped,
+            total_questions: totalQ,
+            answered_count: answeredCount,
+            skipped_count: skippedCount,
+            completion_rate: completionRate,
+            answer_quality_score: answerQuality,
+            overall_score: overallScore,
+            confidence: allSkipped ? null : data.confidence,
+            fluency: allSkipped ? null : data.fluency,
+            pace: allSkipped ? null : data.pace,
+            communication: allSkipped ? null : data.communication,
+            structure: allSkipped ? null : data.structure,
+            technical_depth: allSkipped ? null : data.technical_depth,
+            strengths: data.strengths || [],
+            weaknesses: data.weaknesses || [],
+            suggestions: data.suggestions || [],
+            summary: data.summary || '',
+            answers: results.map(function (r) {
+                var isSkipped = Boolean(r.skipped || r.status === 'skipped');
+                var item = {
+                    question: r.question || '',
+                    category: r.category || '',
+                    difficulty: r.difficulty || '',
+                    status: isSkipped ? 'skipped' : 'answered',
+                    skipped: isSkipped,
+                    transcript: isSkipped ? '' : (r.transcript || ''),
+                    duration: isSkipped ? 0 : (r.duration || 0),
+                    word_count: isSkipped ? 0 : (r.word_count || 0)
+                };
+                if (!isSkipped && r.wpm != null) item.wpm = r.wpm;
+                if (!isSkipped && r.filler_count != null) item.filler_count = r.filler_count;
+                return item;
+            })
+        };
+        if (downloadPdfBtn) downloadPdfBtn.disabled = false;
+    }
+
+    function setPdfDownloadStatus(message, kind) {
+        if (!pdfDownloadStatus) return;
+        if (!message) {
+            pdfDownloadStatus.style.display = 'none';
+            pdfDownloadStatus.className = 'pdf-download-status';
+            pdfDownloadStatus.textContent = '';
+            return;
+        }
+        pdfDownloadStatus.style.display = 'block';
+        pdfDownloadStatus.className = 'pdf-download-status' + (kind ? ' ' + kind : '');
+        pdfDownloadStatus.textContent = message;
+    }
+
+    if (downloadPdfBtn) {
+        downloadPdfBtn.addEventListener('click', function () {
+            if (!lastReportSnapshot) {
+                setPdfDownloadStatus('Report data is not ready yet. Please wait for analysis to finish.', 'is-error');
+                return;
+            }
+
+            downloadPdfBtn.disabled = true;
+            if (downloadPdfLabel) downloadPdfLabel.textContent = 'Generating PDF Report…';
+            setPdfDownloadStatus('⏳ Generating your PDF interview report…', '');
+
+            fetch('/download-report-pdf', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(lastReportSnapshot)
+            })
+                .then(function (res) {
+                    var contentType = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+                    if (!res.ok || contentType.indexOf('application/pdf') === -1) {
+                        return res.json().catch(function () {
+                            return { error: 'Server returned an unexpected error (' + res.status + ').' };
+                        }).then(function (errData) {
+                            throw new Error((errData && errData.error) || 'Failed to generate PDF report.');
+                        });
+                    }
+                    var disposition = (res.headers && res.headers.get && res.headers.get('content-disposition')) || '';
+                    var match = /filename="?([^";]+)"?/i.exec(disposition);
+                    var filename = (match && match[1]) ? match[1] : 'SpeakUpAI_Interview_Report.pdf';
+                    return res.blob().then(function (blob) {
+                        return { blob: blob, filename: filename };
+                    });
+                })
+                .then(function (fileObj) {
+                    var url = URL.createObjectURL(fileObj.blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileObj.filename;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                    setPdfDownloadStatus('✅ Report downloaded (' + fileObj.filename + ')', 'is-success');
+                })
+                .catch(function (err) {
+                    console.error('PDF download error:', err);
+                    setPdfDownloadStatus('⚠️ ' + (err && err.message ? err.message : 'Unable to download PDF report. Please try again.'), 'is-error');
+                })
+                .finally(function () {
+                    if (downloadPdfBtn) downloadPdfBtn.disabled = false;
+                    if (downloadPdfLabel) downloadPdfLabel.textContent = 'Download Interview Report (PDF)';
+                });
+        });
     }
 
 })(); // end interview page

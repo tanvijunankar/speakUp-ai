@@ -5,3 +5,5 @@ torch
 python-dotenv
 pypdf
 python-docx
+reportlab
+google-genai
