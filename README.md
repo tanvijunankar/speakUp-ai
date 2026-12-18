@@ -1,8 +1,8 @@
 # 🎙️ SpeakUp AI
 
-**SpeakUp AI** is an AI-powered communication training platform designed to help students, job seekers, and professionals improve their speaking skills and prepare for interviews through intelligent speech analysis and simulation.
+**SpeakUp AI** is an AI-powered communication training platform designed to help students, job seekers, and professionals improve their speaking skills and prepare for interviews through intelligent speech analysis and AI-driven evaluation.
 
-The platform combines **real-time speech processing**, **AI-based evaluation**, and **interview practice modules** to provide users with actionable feedback on their communication abilities.
+The platform combines **speech-to-text processing, AI-based feedback, and interactive interview simulations** to help users identify their communication strengths, understand their weaknesses, and improve their interview performance.
 
 ---
 
@@ -11,34 +11,46 @@ The platform combines **real-time speech processing**, **AI-based evaluation**, 
 ### 🎤 Speaking Practice Module
 
 - Practice speaking on randomly generated topics.
-- Convert speech to text using Speech-to-Text technology.
-- Analyze communication patterns including:
+- Choose from different speaking durations.
+- Convert speech to text using speech-to-text technology.
+- Analyze communication patterns, including:
+  - Speaking pace (Words Per Minute)
+  - Filler word usage
   - Fluency
-  - Speaking pace
-  - Pauses and hesitations
-  - Overall delivery
+  - Speech delivery
 
 ### 💼 Interview Simulation
 
-- Simulates HR and behavioral interview rounds.
-- Presents structured interview questions.
-- Records and evaluates user responses.
-- Helps users prepare for real-world interview scenarios.
+- Practice HR and behavioral interview rounds.
+- Answer structured, role-based interview questions.
+- Simulate interviews for multiple professional roles.
+- Record and evaluate individual responses.
+- Skip questions when needed, with skipped questions reflected in the final feedback.
+
+### 📄 Resume-Based Interview
+
+- Upload your resume to generate relevant interview questions.
+- Practice questions based on your skills, experience, and projects.
+- Simulate personalized interviews based on your resume.
 
 ### 🤖 AI-Powered Evaluation
 
-- Uses speech-to-text and NLP techniques to analyze responses.
-- Generates feedback on:
-  - Communication effectiveness
-  - Vocabulary usage
-  - Response structure
-  - Content quality
+Uses **Google Gemini API** to generate AI-powered feedback and evaluate responses based on:
 
-### 📊 Performance Insights
+- Answer quality and relevance
+- Communication effectiveness
+- Content structure
+- Fluency and confidence
+- Areas requiring improvement
 
-- Provides detailed feedback after each session.
-- Highlights strengths and areas for improvement.
-- Helps users track communication development over time.
+### 📊 Performance Insights & PDF Reports
+
+- Get detailed feedback after each practice or interview session.
+- View overall performance scores.
+- Analyze question-wise feedback.
+- Review speech analytics and skipped questions.
+- Identify strengths and areas for improvement.
+- Generate and download professional PDF interview reports.
 
 ---
 
@@ -48,37 +60,60 @@ The platform combines **real-time speech processing**, **AI-based evaluation**, 
 - Python
 - Flask
 
-### Speech Processing
-- Whisper / Google Speech-to-Text
-- SpeechRecognition
+### Frontend
+- HTML
+- CSS
+- JavaScript
 
-### Natural Language Processing
-- NLP Techniques
+### Speech Processing
+- Whisper
+- SpeechRecognition
+- Python Speech Processing Libraries
+
+### AI & Natural Language Processing
+- Google Gemini API
+- Natural Language Processing (NLP)
 - Text Analysis
 
-### Additional Libraries
+### Speech Analytics
+- Word Count Analysis
+- Words Per Minute (WPM)
+- Filler Word Detection
+
+### Additional Tools & Libraries
+- Pytesseract
 - OpenCV
 - NumPy
-- Pandas
+- Git & GitHub
 
 ---
 
 ## 🏗️ System Architecture
 
 ```text
-User Speech
-      │
-      ▼
-Speech-to-Text Engine
-      │
-      ▼
-Text Processing & NLP Analysis
-      │
-      ▼
-AI Evaluation Module
-      │
-      ▼
-Performance Feedback
+              User Input
+                  |
+          -------------------
+          |                 |
+      Speech Input      Resume Upload
+          |                 |
+          ▼                 ▼
+    Speech-to-Text    Resume Processing
+          |                 |
+          ▼                 ▼
+     Text Analysis    Question Generation
+          |                 |
+          ---------+---------
+                   |
+                   ▼
+            AI Evaluation
+            (Gemini API)
+                   |
+                   ▼
+           Performance Analysis
+                   |
+                   ▼
+             PDF Report
 ```
 
 ---
@@ -86,34 +121,40 @@ Performance Feedback
 ## 📂 Project Structure
 
 ```text
-speakup-ai/
+speakUp-ai/
 │
 ├── backend/
 │   ├── app.py
+│   ├── analysis.py
+│   ├── gemini_helper.py
+│   ├── speech.py
+│   ├── config.py
 │   ├── requirements.txt
-│   ├── uploads/
+│   ├── .env.example
+│   └── uploads/
 │
 ├── frontend/
+│   ├── interview.html
+│   ├── interview.js
+│   ├── practice.html
+│   ├── recorder.js
+│   └── topics.js
 │
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 🎯 Use Cases
+## ⚙️ Installation & Setup
 
-SpeakUp AI helps users:
+### Prerequisites
 
-- Improve public speaking skills
-- Build confidence in communication
-- Practice interview scenarios
-- Enhance fluency and articulation
-- Receive objective performance feedback
-- Prepare for placements and professional interviews
+Make sure you have the following installed:
 
----
-
-## ⚙️ Installation
+- Python 3.9 or above
+- Git
+- Google Gemini API Key
 
 ### 1. Clone the Repository
 
@@ -121,7 +162,7 @@ SpeakUp AI helps users:
 git clone https://github.com/tanvijunankar/speakUp-ai.git
 ```
 
-### 2. Navigate to Backend Directory
+### 2. Navigate to the Backend Directory
 
 ```bash
 cd speakUp-ai/backend
@@ -135,13 +176,13 @@ python -m venv venv
 
 ### 4. Activate the Virtual Environment
 
-#### Windows
+**Windows:**
 
 ```bash
 venv\Scripts\activate
 ```
 
-#### Linux / macOS
+**Linux / macOS:**
 
 ```bash
 source venv/bin/activate
@@ -153,20 +194,51 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 6. Run the Application
+### 6. Configure Gemini API Key
+
+SpeakUp AI uses the Google Gemini API to generate AI-powered feedback and interview evaluations.
+
+Each developer must configure their own Gemini API key.
+
+**Step 1:** Generate your API key from [Google AI Studio](https://aistudio.google.com/apikey).
+
+**Step 2:** Create a `.env` file inside the `backend` directory.
+
+**Step 3:** Add the following configuration:
+
+```env
+GEMINI_API_KEY=your_actual_gemini_api_key
+```
+
+Replace `your_actual_gemini_api_key` with your own API key.
+
+**Note:**
+- Never share your API key publicly.
+- Do not upload your `.env` file to GitHub.
+- The repository includes `.env.example` as a configuration template.
+- Each developer must use their own API key.
+
+### 7. Run the Application
+
+From the backend directory, execute:
 
 ```bash
 python app.py
 ```
 
+Open the frontend using the local server or setup configured in the project.
+
 ---
 
 ## 🔮 Future Improvements
 
-- Real-time feedback during speech delivery
-- Advanced semantic analysis and scoring
-- Personalized interview question generation
-- User authentication and profile management
-- Progress tracking dashboard
-- Historical performance analytics
-- Web deployment for broader accessibility
+- Real-time feedback during speech delivery.
+- Advanced semantic analysis and scoring.
+- User authentication and profile management.
+- Database integration for storing interview history and performance reports.
+- Progress tracking dashboard.
+- Historical performance analytics.
+- Personalized learning recommendations.
+- Cloud deployment for broader accessibility.
+
+---
